@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalcMaster — Calculadora Matemática Avançada</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #a855f7;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --success: #00ff88;
+    --grid: #1a1a26;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb1 { width: 400px; height: 400px; background: rgba(0,229,255,0.06); top: -100px; right: -100px; }
+  .orb2 { width: 300px; height: 300px; background: rgba(168,85,247,0.06); bottom: 100px; left: -50px; }
+  .orb3 { width: 200px; height: 200px; background: rgba(255,107,53,0.05); top: 50%; left: 40%; }
+
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(10,10,15,0.8);
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .logo span { color: var(--accent); }
+
+  .tagline {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .container {
+    position: relative;
+    z-index: 10;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 1.5rem;
+  }
+
+  /* SIDEBAR - Categories */
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .sidebar-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .cat-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    width: 100%;
+  }
+
+  .cat-btn:hover {
+    background: var(--card);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .cat-btn.active {
+    background: var(--card);
+    color: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,229,255,0.1);
+  }
+
+  .cat-icon {
+    font-size: 1.1rem;
+    width: 24px;
+    text-align: center;
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .section {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .section-title {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .section-title span { color: var(--accent); }
+
+  .section-desc {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 0.25rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  /* Calc Cards Grid */
+  .calcs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+
+  .calc-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .calc-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .calc-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+
+  .calc-card:hover::before { opacity: 1; }
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .card-formula {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent3);
+    margin-bottom: 1rem;
+    background: rgba(168,85,247,0.08);
+    padding: 0.35rem 0.6rem;
+    border-radius: 4px;
+    border-left: 2px solid var(--accent3);
+  }
+
+  .field-group {
+    margin-bottom: 0.75rem;
+  }
+
+  .field-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.3rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .field-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.55rem 0.75rem;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .field-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,229,255,0.1);
+  }
+
+  .calc-btn {
+    width: 100%;
+    padding: 0.6rem;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 6px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.25rem;
+  }
+
+  .calc-btn:hover {
+    background: #33eaff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0,229,255,0.3);
+  }
+
+  .result-box {
+    margin-top: 0.75rem;
+    padding: 0.7rem;
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--success);
+    min-height: 2.5rem;
+    display: none;
+    word-break: break-word;
+    line-height: 1.5;
+  }
+
+  .result-box.visible { display: block; }
+  .result-box.error { color: var(--accent2); border-color: rgba(255,107,53,0.3); background: rgba(255,107,53,0.05); }
+
+  /* Shape SVGs */
+  .shape-visual {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+    opacity: 0.6;
+  }
+
+  .shape-visual svg { max-width: 80px; max-height: 60px; }
+
+  /* Special full-width cards */
+  .calc-card.full {
+    grid-column: 1 / -1;
+  }
+
+  /* Estatística */
+  .stats-textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.6rem 0.75rem;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem;
+    resize: vertical;
+    min-height: 70px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .stats-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,229,255,0.1);
+  }
+
+  /* Accent variants */
+  .calc-card.orange .calc-btn { background: var(--accent2); }
+  .calc-card.orange .calc-btn:hover { background: #ff8a5b; box-shadow: 0 4px 12px rgba(255,107,53,0.3); }
+  .calc-card.orange::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .calc-card.orange:hover { border-color: var(--accent2); }
+  .calc-card.purple .calc-btn { background: var(--accent3); color: #fff; }
+  .calc-card.purple .calc-btn:hover { background: #bf7aff; box-shadow: 0 4px 12px rgba(168,85,247,0.3); }
+  .calc-card.purple::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .calc-card.purple:hover { border-color: var(--accent3); }
+  .calc-card.orange .card-formula { color: var(--accent2); background: rgba(255,107,53,0.08); border-left-color: var(--accent2); }
+  .calc-card.purple .card-formula { color: var(--accent3); background: rgba(168,85,247,0.08); border-left-color: var(--accent3); }
+  .calc-card.orange .result-box.visible { color: var(--accent2); border-color: rgba(255,107,53,0.3); background: rgba(255,107,53,0.05); }
+  .calc-card.purple .result-box.visible { color: var(--accent3); border-color: rgba(168,85,247,0.3); background: rgba(168,85,247,0.05); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .container { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; flex-wrap: wrap; }
+    .cat-btn { width: auto; font-size: 0.75rem; padding: 0.5rem 0.75rem; }
+    .calcs-grid { grid-template-columns: 1fr; }
+    .calc-card.full { grid-column: 1; }
+  }
+  /* ── Normal Calculator ── */
+  .calc-normal-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    width: 300px;
+    flex-shrink: 0;
+  }
+
+  .cn-history {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: right;
+    min-height: 1.2em;
+    margin-bottom: 0.2rem;
+  }
+
+  .cn-expr {
+    font-family: 'Space Mono', monospace;
+    font-size: 2rem;
+    font-weight: 700;
+    text-align: right;
+    color: var(--text);
+    padding: 0.5rem 0.25rem;
+    word-break: break-all;
+    min-height: 3rem;
+    line-height: 1.2;
+  }
+
+  .cn-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--accent);
+    text-align: right;
+    min-height: 1.2em;
+    margin-bottom: 0.75rem;
+  }
+
+  .cn-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+  }
+
+  .cn-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 0.9rem 0.5rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .cn-btn:hover { background: var(--border); transform: scale(1.04); }
+  .cn-btn:active { transform: scale(0.96); }
+  .cn-btn.cn-wide { grid-column: span 2; }
+  .cn-btn.cn-gray { background: #252535; color: var(--text); }
+  .cn-btn.cn-op { background: rgba(255,107,53,0.15); color: var(--accent2); border-color: rgba(255,107,53,0.3); font-size: 1.2rem; }
+  .cn-btn.cn-op:hover { background: var(--accent2); color: #000; }
+  .cn-btn.cn-eq { background: var(--accent); color: #000; border-color: var(--accent); }
+  .cn-btn.cn-eq:hover { background: #33eaff; }
+
+  .cn-extra {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .cn-ebtn {
+    background: rgba(168,85,247,0.1);
+    border: 1px solid rgba(168,85,247,0.25);
+    border-radius: 6px;
+    color: var(--accent3);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 0.4rem 0.6rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .cn-ebtn:hover { background: var(--accent3); color: #fff; }
+
+  /* History panel */
+  .cn-hist-panel {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    min-width: 200px;
+    max-height: 500px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cn-hist-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.75rem;
+  }
+
+  #cn-hist-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .cn-hist-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.5rem 0.6rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .cn-hist-item:hover { border-color: var(--accent); }
+
+  .cn-hist-item .hi-expr { color: var(--muted); font-size: 0.68rem; }
+  .cn-hist-item .hi-res { color: var(--success); font-size: 0.85rem; font-weight: 700; }
+
+  .cn-clear-hist {
+    margin-top: 0.75rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.4rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .cn-clear-hist:hover { border-color: var(--accent2); color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<div class="glow-orb orb1"></div>
+<div class="glow-orb orb2"></div>
+<div class="glow-orb orb3"></div>
+
+<header>
+  <div>
+    <div class="logo">Calc<span>Master</span></div>
+    <div class="tagline">Calculadora Matemática Avançada</div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-title">Categorias</div>
+    <button class="cat-btn" onclick="showSection('normal', this)"><span class="cat-icon">🖩</span> Calculadora</button>
+    <button class="cat-btn active" onclick="showSection('areas', this)"><span class="cat-icon">📐</span> Áreas</button>
+    <button class="cat-btn" onclick="showSection('perimetros', this)"><span class="cat-icon">🔲</span> Perímetros</button>
+    <button class="cat-btn" onclick="showSection('volumes', this)"><span class="cat-icon">📦</span> Volumes</button>
+    <button class="cat-btn" onclick="showSection('trigonometria', this)"><span class="cat-icon">📏</span> Teoremas</button>
+    <button class="cat-btn" onclick="showSection('estatistica', this)"><span class="cat-icon">📊</span> Estatística</button>
+    <button class="cat-btn" onclick="showSection('financeiro', this)"><span class="cat-icon">💰</span> Financeiro</button>
+    <button class="cat-btn" onclick="showSection('algebra', this)"><span class="cat-icon">🔢</span> Álgebra</button>
+    <button class="cat-btn" onclick="showSection('conversoes', this)"><span class="cat-icon">🔄</span> Conversões</button>
+    <button class="cat-btn" onclick="showSection('fisica', this)"><span class="cat-icon">⚛️</span> Física</button>
+    <button class="cat-btn" onclick="showSection('geoanalitica', this)"><span class="cat-icon">🗺️</span> Geo. Analítica</button>
+    <button class="cat-btn" onclick="showSection('bases', this)"><span class="cat-icon">💻</span> Bases/Bits</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+  <!-- ===================== CALCULADORA NORMAL ===================== -->
+  <div class="section" id="section-normal">
+    <div class="section-header">
+      <div class="section-title">Calculadora <span>Normal</span></div>
+      <div class="section-desc">// operações básicas com histórico</div>
+    </div>
+    <div style="display:flex;gap:1.5rem;align-items:flex-start;flex-wrap:wrap;">
+      <!-- Calc body -->
+      <div class="calc-normal-wrap">
+        <div class="cn-history" id="cn-history"></div>
+        <div class="cn-expr" id="cn-expr">0</div>
+        <div class="cn-display" id="cn-display"></div>
+        <div class="cn-grid">
+          <button class="cn-btn cn-wide cn-gray" onclick="cnAC()">AC</button>
+          <button class="cn-btn cn-gray" onclick="cnToggleSign()">±</button>
+          <button class="cn-btn cn-gray" onclick="cnPercent()">%</button>
+          <button class="cn-btn cn-op" onclick="cnOp('/')">÷</button>
+
+          <button class="cn-btn" onclick="cnNum('7')">7</button>
+          <button class="cn-btn" onclick="cnNum('8')">8</button>
+          <button class="cn-btn" onclick="cnNum('9')">9</button>
+          <button class="cn-btn cn-op" onclick="cnOp('*')">×</button>
+
+          <button class="cn-btn" onclick="cnNum('4')">4</button>
+          <button class="cn-btn" onclick="cnNum('5')">5</button>
+          <button class="cn-btn" onclick="cnNum('6')">6</button>
+          <button class="cn-btn cn-op" onclick="cnOp('-')">−</button>
+
+          <button class="cn-btn" onclick="cnNum('1')">1</button>
+          <button class="cn-btn" onclick="cnNum('2')">2</button>
+          <button class="cn-btn" onclick="cnNum('3')">3</button>
+          <button class="cn-btn cn-op" onclick="cnOp('+')">+</button>
+
+          <button class="cn-btn" onclick="cnNum('0')" style="grid-column:span 1">0</button>
+          <button class="cn-btn" onclick="cnNum('00')">00</button>
+          <button class="cn-btn" onclick="cnDot()">.</button>
+          <button class="cn-btn cn-eq" onclick="cnEqual()">=</button>
+        </div>
+        <!-- Extra functions row -->
+        <div class="cn-extra">
+          <button class="cn-ebtn" onclick="cnFunc('sqrt')">√x</button>
+          <button class="cn-ebtn" onclick="cnFunc('sq')">x²</button>
+          <button class="cn-ebtn" onclick="cnFunc('inv')">1/x</button>
+          <button class="cn-ebtn" onclick="cnFunc('log')">log</button>
+          <button class="cn-ebtn" onclick="cnFunc('ln')">ln</button>
+          <button class="cn-ebtn" onclick="cnFunc('sin')">sin</button>
+          <button class="cn-ebtn" onclick="cnFunc('cos')">cos</button>
+          <button class="cn-ebtn" onclick="cnFunc('tan')">tan</button>
+          <button class="cn-ebtn" onclick="cnInsertPi()">π</button>
+          <button class="cn-ebtn" onclick="cnDel()">⌫</button>
+        </div>
+      </div>
+      <!-- History panel -->
+      <div class="cn-hist-panel">
+        <div class="cn-hist-title">Histórico</div>
+        <div id="cn-hist-list"></div>
+        <button class="cn-clear-hist" onclick="cnClearHistory()">Limpar histórico</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- ===================== ÁREAS ===================== -->
+    <div class="section active" id="section-areas">
+      <div class="section-header">
+        <div class="section-title">Área de <span>Figuras</span></div>
+        <div class="section-desc">// cálculo da área de formas planas</div>
+      </div>
+      <div class="calcs-grid">
+
+        <!-- Triângulo qualquer -->
+        <div class="calc-card">
+          <div class="card-title">▲ Triângulo (base × altura)</div>
+          <div class="card-formula">A = (b × h) / 2</div>
+          <div class="field-group"><div class="field-label">Base (b)</div><input class="field-input" id="tri-b" type="number" placeholder="ex: 6" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="tri-h" type="number" placeholder="ex: 4" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('tri')">Calcular</button>
+          <div class="result-box" id="res-tri"></div>
+        </div>
+
+        <!-- Triângulo por Heron -->
+        <div class="calc-card purple">
+          <div class="card-title">▲ Triângulo — Heron</div>
+          <div class="card-formula">s=(a+b+c)/2 | A=√(s(s-a)(s-b)(s-c))</div>
+          <div class="field-group"><div class="field-label">Lado a</div><input class="field-input" id="her-a" type="number" placeholder="ex: 5" step="any"></div>
+          <div class="field-group"><div class="field-label">Lado b</div><input class="field-input" id="her-b" type="number" placeholder="ex: 6" step="any"></div>
+          <div class="field-group"><div class="field-label">Lado c</div><input class="field-input" id="her-c" type="number" placeholder="ex: 7" step="any"></div>
+          <button class="calc-btn" onclick="calcHeron()">Calcular</button>
+          <div class="result-box" id="res-heron"></div>
+        </div>
+
+        <!-- Quadrado -->
+        <div class="calc-card">
+          <div class="card-title">■ Quadrado</div>
+          <div class="card-formula">A = L²</div>
+          <div class="field-group"><div class="field-label">Lado (L)</div><input class="field-input" id="quad-l" type="number" placeholder="ex: 5" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('quad')">Calcular</button>
+          <div class="result-box" id="res-quad"></div>
+        </div>
+
+        <!-- Retângulo -->
+        <div class="calc-card orange">
+          <div class="card-title">▬ Retângulo</div>
+          <div class="card-formula">A = b × h</div>
+          <div class="field-group"><div class="field-label">Base (b)</div><input class="field-input" id="ret-b" type="number" placeholder="ex: 8" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="ret-h" type="number" placeholder="ex: 3" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('ret')">Calcular</button>
+          <div class="result-box" id="res-ret"></div>
+        </div>
+
+        <!-- Círculo -->
+        <div class="calc-card purple">
+          <div class="card-title">● Círculo</div>
+          <div class="card-formula">A = π × r²</div>
+          <div class="field-group"><div class="field-label">Raio (r)</div><input class="field-input" id="circ-r" type="number" placeholder="ex: 7" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('circ')">Calcular</button>
+          <div class="result-box" id="res-circ"></div>
+        </div>
+
+        <!-- Trapézio -->
+        <div class="calc-card orange">
+          <div class="card-title">⬡ Trapézio</div>
+          <div class="card-formula">A = ((B + b) × h) / 2</div>
+          <div class="field-group"><div class="field-label">Base maior (B)</div><input class="field-input" id="trap-B" type="number" placeholder="ex: 10" step="any"></div>
+          <div class="field-group"><div class="field-label">Base menor (b)</div><input class="field-input" id="trap-b" type="number" placeholder="ex: 6" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="trap-h" type="number" placeholder="ex: 4" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('trap')">Calcular</button>
+          <div class="result-box" id="res-trap"></div>
+        </div>
+
+        <!-- Losango -->
+        <div class="calc-card">
+          <div class="card-title">◆ Losango</div>
+          <div class="card-formula">A = (D × d) / 2</div>
+          <div class="field-group"><div class="field-label">Diagonal maior (D)</div><input class="field-input" id="los-D" type="number" placeholder="ex: 12" step="any"></div>
+          <div class="field-group"><div class="field-label">Diagonal menor (d)</div><input class="field-input" id="los-d" type="number" placeholder="ex: 8" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('los')">Calcular</button>
+          <div class="result-box" id="res-los"></div>
+        </div>
+
+        <!-- Paralelogramo -->
+        <div class="calc-card purple">
+          <div class="card-title">▱ Paralelogramo</div>
+          <div class="card-formula">A = b × h</div>
+          <div class="field-group"><div class="field-label">Base (b)</div><input class="field-input" id="par-b" type="number" placeholder="ex: 9" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="par-h" type="number" placeholder="ex: 5" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('par')">Calcular</button>
+          <div class="result-box" id="res-par"></div>
+        </div>
+
+        <!-- Setor Circular -->
+        <div class="calc-card orange">
+          <div class="card-title">🥧 Setor Circular</div>
+          <div class="card-formula">A = (θ/360) × π × r²</div>
+          <div class="field-group"><div class="field-label">Raio (r)</div><input class="field-input" id="set-r" type="number" placeholder="ex: 5" step="any"></div>
+          <div class="field-group"><div class="field-label">Ângulo θ (graus)</div><input class="field-input" id="set-ang" type="number" placeholder="ex: 90" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('set')">Calcular</button>
+          <div class="result-box" id="res-set"></div>
+        </div>
+
+        <!-- Hexágono regular -->
+        <div class="calc-card">
+          <div class="card-title">⬡ Hexágono Regular</div>
+          <div class="card-formula">A = (3√3 / 2) × L²</div>
+          <div class="field-group"><div class="field-label">Lado (L)</div><input class="field-input" id="hex-l" type="number" placeholder="ex: 4" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('hex')">Calcular</button>
+          <div class="result-box" id="res-hex"></div>
+        </div>
+
+        <!-- Elipse -->
+        <div class="calc-card purple">
+          <div class="card-title">⬭ Elipse</div>
+          <div class="card-formula">A = π × a × b</div>
+          <div class="field-group"><div class="field-label">Semieixo a</div><input class="field-input" id="eli-a" type="number" placeholder="ex: 6" step="any"></div>
+          <div class="field-group"><div class="field-label">Semieixo b</div><input class="field-input" id="eli-b" type="number" placeholder="ex: 4" step="any"></div>
+          <button class="calc-btn" onclick="calcArea('eli')">Calcular</button>
+          <div class="result-box" id="res-eli"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== PERÍMETROS ===================== -->
+    <div class="section" id="section-perimetros">
+      <div class="section-header">
+        <div class="section-title">Perímetros e <span>Comprimentos</span></div>
+        <div class="section-desc">// soma de todos os lados / contorno da figura</div>
+      </div>
+      <div class="calcs-grid">
+
+        <div class="calc-card">
+          <div class="card-title">■ Quadrado</div>
+          <div class="card-formula">P = 4 × L</div>
+          <div class="field-group"><div class="field-label">Lado (L)</div><input class="field-input" id="pq-l" type="number" placeholder="ex: 5" step="any"></div>
+          <button class="calc-btn" onclick="calcPerim('pq')">Calcular</button>
+          <div class="result-box" id="res-pq"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">▬ Retângulo</div>
+          <div class="card-formula">P = 2(b + h)</div>
+          <div class="field-group"><div class="field-label">Base (b)</div><input class="field-input" id="pr-b" type="number" placeholder="ex: 8" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="pr-h" type="number" placeholder="ex: 3" step="any"></div>
+          <button class="calc-btn" onclick="calcPerim('pr')">Calcular</button>
+          <div class="result-box" id="res-pr"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">● Circunferência</div>
+          <div class="card-formula">C = 2 × π × r</div>
+          <div class="field-group"><div class="field-label">Raio (r)</div><input class="field-input" id="pc-r" type="number" placeholder="ex: 7" step="any"></div>
+          <button class="calc-btn" onclick="calcPerim('pc')">Calcular</button>
+          <div class="result-box" id="res-pc"></div>
+        </div>
+
+        <div class="calc-card">
+          <div class="card-title">▲ Triângulo</div>
+          <div class="card-formula">P = a + b + c</div>
+          <div class="field-group"><div class="field-label">Lado a</div><input class="field-input" id="pt-a" type="number" placeholder="ex: 3" step="any"></div>
+          <div class="field-group"><div class="field-label">Lado b</div><input class="field-input" id="pt-b" type="number" placeholder="ex: 4" step="any"></div>
+          <div class="field-group"><div class="field-label">Lado c</div><input class="field-input" id="pt-c" type="number" placeholder="ex: 5" step="any"></div>
+          <button class="calc-btn" onclick="calcPerim('pt')">Calcular</button>
+          <div class="result-box" id="res-pt"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">⬡ Hexágono Regular</div>
+          <div class="card-formula">P = 6 × L</div>
+          <div class="field-group"><div class="field-label">Lado (L)</div><input class="field-input" id="ph-l" type="number" placeholder="ex: 4" step="any"></div>
+          <button class="calc-btn" onclick="calcPerim('ph')">Calcular</button>
+          <div class="result-box" id="res-ph"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">🔷 Polígono Regular</div>
+          <div class="card-formula">P = n × L</div>
+          <div class="field-group"><div class="field-label">Nº de lados (n)</div><input class="field-input" id="pp-n" type="number" placeholder="ex: 5" step="1" min="3"></div>
+          <div class="field-group"><div class="field-label">Comprimento do lado (L)</div><input class="field-input" id="pp-l" type="number" placeholder="ex: 6" step="any"></div>
+          <button class="calc-btn" onclick="calcPerim('pp')">Calcular</button>
+          <div class="result-box" id="res-pp"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== VOLUMES ===================== -->
+    <div class="section" id="section-volumes">
+      <div class="section-header">
+        <div class="section-title">Volumes de <span>Sólidos</span></div>
+        <div class="section-desc">// geometria espacial — volume de figuras 3D</div>
+      </div>
+      <div class="calcs-grid">
+
+        <div class="calc-card">
+          <div class="card-title">📦 Cubo</div>
+          <div class="card-formula">V = L³</div>
+          <div class="field-group"><div class="field-label">Aresta (L)</div><input class="field-input" id="vcb-l" type="number" placeholder="ex: 3" step="any"></div>
+          <button class="calc-btn" onclick="calcVol('vcb')">Calcular</button>
+          <div class="result-box" id="res-vcb"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">📦 Paralelepípedo</div>
+          <div class="card-formula">V = a × b × c</div>
+          <div class="field-group"><div class="field-label">Comprimento (a)</div><input class="field-input" id="vpp-a" type="number" placeholder="ex: 4" step="any"></div>
+          <div class="field-group"><div class="field-label">Largura (b)</div><input class="field-input" id="vpp-b" type="number" placeholder="ex: 3" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (c)</div><input class="field-input" id="vpp-c" type="number" placeholder="ex: 2" step="any"></div>
+          <button class="calc-btn" onclick="calcVol('vpp')">Calcular</button>
+          <div class="result-box" id="res-vpp"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">🔵 Esfera</div>
+          <div class="card-formula">V = (4/3) × π × r³</div>
+          <div class="field-group"><div class="field-label">Raio (r)</div><input class="field-input" id="ves-r" type="number" placeholder="ex: 5" step="any"></div>
+          <button class="calc-btn" onclick="calcVol('ves')">Calcular</button>
+          <div class="result-box" id="res-ves"></div>
+        </div>
+
+        <div class="calc-card">
+          <div class="card-title">🔷 Cilindro</div>
+          <div class="card-formula">V = π × r² × h</div>
+          <div class="field-group"><div class="field-label">Raio (r)</div><input class="field-input" id="vcl-r" type="number" placeholder="ex: 3" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="vcl-h" type="number" placeholder="ex: 8" step="any"></div>
+          <button class="calc-btn" onclick="calcVol('vcl')">Calcular</button>
+          <div class="result-box" id="res-vcl"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">🔺 Cone</div>
+          <div class="card-formula">V = (π × r² × h) / 3</div>
+          <div class="field-group"><div class="field-label">Raio (r)</div><input class="field-input" id="vco-r" type="number" placeholder="ex: 4" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="vco-h" type="number" placeholder="ex: 9" step="any"></div>
+          <button class="calc-btn" onclick="calcVol('vco')">Calcular</button>
+          <div class="result-box" id="res-vco"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">🔺 Pirâmide</div>
+          <div class="card-formula">V = (Ab × h) / 3</div>
+          <div class="field-group"><div class="field-label">Área da base (Ab)</div><input class="field-input" id="vpi-ab" type="number" placeholder="ex: 25" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (h)</div><input class="field-input" id="vpi-h" type="number" placeholder="ex: 6" step="any"></div>
+          <button class="calc-btn" onclick="calcVol('vpi')">Calcular</button>
+          <div class="result-box" id="res-vpi"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== TEOREMAS ===================== -->
+    <div class="section" id="section-trigonometria">
+      <div class="section-header">
+        <div class="section-title">Teoremas e <span>Trigonometria</span></div>
+        <div class="section-desc">// pitágoras, tales, bhaskara, lei dos senos e cossenos</div>
+      </div>
+      <div class="calcs-grid">
+
+        <!-- Pitágoras -->
+        <div class="calc-card">
+          <div class="card-title">📐 Teorema de Pitágoras</div>
+          <div class="card-formula">c² = a² + b²</div>
+          <div class="field-group"><div class="field-label">Cateto a</div><input class="field-input" id="pit-a" type="number" placeholder="ex: 3" step="any"></div>
+          <div class="field-group"><div class="field-label">Cateto b</div><input class="field-input" id="pit-b" type="number" placeholder="ex: 4" step="any"></div>
+          <button class="calc-btn" onclick="calcPitagoras()">Calcular Hipotenusa</button>
+          <div class="result-box" id="res-pit"></div>
+        </div>
+
+        <!-- Tales -->
+        <div class="calc-card orange">
+          <div class="card-title">↔ Teorema de Tales</div>
+          <div class="card-formula">a/b = c/d → d = (b × c) / a</div>
+          <div class="field-group"><div class="field-label">Segmento a</div><input class="field-input" id="tal-a" type="number" placeholder="ex: 4" step="any"></div>
+          <div class="field-group"><div class="field-label">Segmento b</div><input class="field-input" id="tal-b" type="number" placeholder="ex: 6" step="any"></div>
+          <div class="field-group"><div class="field-label">Segmento c</div><input class="field-input" id="tal-c" type="number" placeholder="ex: 8" step="any"></div>
+          <button class="calc-btn" onclick="calcTales()">Calcular d</button>
+          <div class="result-box" id="res-tal"></div>
+        </div>
+
+        <!-- Bhaskara -->
+        <div class="calc-card purple full">
+          <div class="card-title">🔢 Fórmula de Bhaskara</div>
+          <div class="card-formula">x = (-b ± √(b² - 4ac)) / 2a</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.75rem">
+            <div class="field-group"><div class="field-label">a</div><input class="field-input" id="bha-a" type="number" placeholder="ex: 1" step="any"></div>
+            <div class="field-group"><div class="field-label">b</div><input class="field-input" id="bha-b" type="number" placeholder="ex: -5" step="any"></div>
+            <div class="field-group"><div class="field-label">c</div><input class="field-input" id="bha-c" type="number" placeholder="ex: 6" step="any"></div>
+          </div>
+          <button class="calc-btn" onclick="calcBhaskara()">Calcular Raízes</button>
+          <div class="result-box" id="res-bha"></div>
+        </div>
+
+        <!-- Seno -->
+        <div class="calc-card">
+          <div class="card-title">📐 Seno, Cosseno, Tangente</div>
+          <div class="card-formula">sin, cos, tan de ângulo (graus)</div>
+          <div class="field-group"><div class="field-label">Ângulo (graus)</div><input class="field-input" id="trig-ang" type="number" placeholder="ex: 45" step="any"></div>
+          <button class="calc-btn" onclick="calcTrig()">Calcular</button>
+          <div class="result-box" id="res-trig"></div>
+        </div>
+
+        <!-- Lei dos Cossenos -->
+        <div class="calc-card orange">
+          <div class="card-title">🔺 Lei dos Cossenos</div>
+          <div class="card-formula">c² = a² + b² - 2ab·cos(C)</div>
+          <div class="field-group"><div class="field-label">Lado a</div><input class="field-input" id="lc-a" type="number" placeholder="ex: 5" step="any"></div>
+          <div class="field-group"><div class="field-label">Lado b</div><input class="field-input" id="lc-b" type="number" placeholder="ex: 7" step="any"></div>
+          <div class="field-group"><div class="field-label">Ângulo C (graus)</div><input class="field-input" id="lc-C" type="number" placeholder="ex: 60" step="any"></div>
+          <button class="calc-btn" onclick="calcLeiCossenos()">Calcular lado c</button>
+          <div class="result-box" id="res-lc"></div>
+        </div>
+
+        <!-- Lei dos Senos -->
+        <div class="calc-card purple">
+          <div class="card-title">🔺 Lei dos Senos</div>
+          <div class="card-formula">a/sin(A) = b/sin(B) → b = a·sin(B)/sin(A)</div>
+          <div class="field-group"><div class="field-label">Lado a</div><input class="field-input" id="ls-a" type="number" placeholder="ex: 8" step="any"></div>
+          <div class="field-group"><div class="field-label">Ângulo A (graus)</div><input class="field-input" id="ls-A" type="number" placeholder="ex: 45" step="any"></div>
+          <div class="field-group"><div class="field-label">Ângulo B (graus)</div><input class="field-input" id="ls-B" type="number" placeholder="ex: 30" step="any"></div>
+          <button class="calc-btn" onclick="calcLeiSenos()">Calcular lado b</button>
+          <div class="result-box" id="res-ls"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== ESTATÍSTICA ===================== -->
+    <div class="section" id="section-estatistica">
+      <div class="section-header">
+        <div class="section-title">Estatística e <span>Probabilidade</span></div>
+        <div class="section-desc">// média, moda, mediana, desvio padrão, combinações</div>
+      </div>
+      <div class="calcs-grid">
+
+        <!-- Média, Moda, Mediana -->
+        <div class="calc-card full">
+          <div class="card-title">📊 Média, Moda e Mediana</div>
+          <div class="card-formula">Insira os números separados por vírgula ou espaço</div>
+          <div class="field-group">
+            <div class="field-label">Conjunto de dados</div>
+            <textarea class="stats-textarea" id="stat-data" placeholder="ex: 4, 7, 2, 9, 4, 5, 4, 8, 3"></textarea>
+          </div>
+          <button class="calc-btn" onclick="calcStats()">Calcular Tudo</button>
+          <div class="result-box" id="res-stat"></div>
+        </div>
+
+        <!-- Desvio Padrão -->
+        <div class="calc-card orange full">
+          <div class="card-title">📉 Desvio Padrão e Variância</div>
+          <div class="card-formula">σ = √(Σ(xi - x̄)² / n)</div>
+          <div class="field-group">
+            <div class="field-label">Conjunto de dados</div>
+            <textarea class="stats-textarea" id="dp-data" placeholder="ex: 10, 20, 30, 40, 50"></textarea>
+          </div>
+          <button class="calc-btn" onclick="calcDesvio()">Calcular</button>
+          <div class="result-box" id="res-dp"></div>
+        </div>
+
+        <!-- Combinação -->
+        <div class="calc-card">
+          <div class="card-title">🎲 Combinação C(n,k)</div>
+          <div class="card-formula">C(n,k) = n! / (k!(n-k)!)</div>
+          <div class="field-group"><div class="field-label">n (total)</div><input class="field-input" id="comb-n" type="number" placeholder="ex: 10" step="1" min="0"></div>
+          <div class="field-group"><div class="field-label">k (escolhidos)</div><input class="field-input" id="comb-k" type="number" placeholder="ex: 3" step="1" min="0"></div>
+          <button class="calc-btn" onclick="calcCombinacao()">Calcular</button>
+          <div class="result-box" id="res-comb"></div>
+        </div>
+
+        <!-- Permutação -->
+        <div class="calc-card purple">
+          <div class="card-title">🔀 Permutação P(n,k)</div>
+          <div class="card-formula">P(n,k) = n! / (n-k)!</div>
+          <div class="field-group"><div class="field-label">n (total)</div><input class="field-input" id="perm-n" type="number" placeholder="ex: 8" step="1" min="0"></div>
+          <div class="field-group"><div class="field-label">k (posições)</div><input class="field-input" id="perm-k" type="number" placeholder="ex: 3" step="1" min="0"></div>
+          <button class="calc-btn" onclick="calcPermutacao()">Calcular</button>
+          <div class="result-box" id="res-perm"></div>
+        </div>
+
+        <!-- Fatorial -->
+        <div class="calc-card orange">
+          <div class="card-title">❗ Fatorial</div>
+          <div class="card-formula">n! = n × (n-1) × ... × 1</div>
+          <div class="field-group"><div class="field-label">n</div><input class="field-input" id="fat-n" type="number" placeholder="ex: 7" step="1" min="0" max="20"></div>
+          <button class="calc-btn" onclick="calcFatorial()">Calcular</button>
+          <div class="result-box" id="res-fat"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== FINANCEIRO ===================== -->
+    <div class="section" id="section-financeiro">
+      <div class="section-header">
+        <div class="section-title">Matemática <span>Financeira</span></div>
+        <div class="section-desc">// juros simples, compostos, desconto, porcentagem</div>
+      </div>
+      <div class="calcs-grid">
+
+        <!-- Juros Simples -->
+        <div class="calc-card">
+          <div class="card-title">💵 Juros Simples</div>
+          <div class="card-formula">J = C × i × t | M = C + J</div>
+          <div class="field-group"><div class="field-label">Capital (C)</div><input class="field-input" id="js-c" type="number" placeholder="ex: 1000" step="any"></div>
+          <div class="field-group"><div class="field-label">Taxa (i) % ao período</div><input class="field-input" id="js-i" type="number" placeholder="ex: 5" step="any"></div>
+          <div class="field-group"><div class="field-label">Tempo (t) períodos</div><input class="field-input" id="js-t" type="number" placeholder="ex: 12" step="any"></div>
+          <button class="calc-btn" onclick="calcJurosSimples()">Calcular</button>
+          <div class="result-box" id="res-js"></div>
+        </div>
+
+        <!-- Juros Compostos -->
+        <div class="calc-card orange">
+          <div class="card-title">📈 Juros Compostos</div>
+          <div class="card-formula">M = C × (1 + i)^t</div>
+          <div class="field-group"><div class="field-label">Capital (C)</div><input class="field-input" id="jc-c" type="number" placeholder="ex: 2000" step="any"></div>
+          <div class="field-group"><div class="field-label">Taxa (i) % ao período</div><input class="field-input" id="jc-i" type="number" placeholder="ex: 2" step="any"></div>
+          <div class="field-group"><div class="field-label">Tempo (t) períodos</div><input class="field-input" id="jc-t" type="number" placeholder="ex: 24" step="any"></div>
+          <button class="calc-btn" onclick="calcJurosCompostos()">Calcular</button>
+          <div class="result-box" id="res-jc"></div>
+        </div>
+
+        <!-- Porcentagem -->
+        <div class="calc-card purple">
+          <div class="card-title">% Porcentagem</div>
+          <div class="card-formula">P% de X = (P/100) × X</div>
+          <div class="field-group"><div class="field-label">Porcentagem (%)</div><input class="field-input" id="pct-p" type="number" placeholder="ex: 15" step="any"></div>
+          <div class="field-group"><div class="field-label">Valor (X)</div><input class="field-input" id="pct-x" type="number" placeholder="ex: 850" step="any"></div>
+          <button class="calc-btn" onclick="calcPorcentagem()">Calcular</button>
+          <div class="result-box" id="res-pct"></div>
+        </div>
+
+        <!-- % de um valor sobre outro -->
+        <div class="calc-card">
+          <div class="card-title">% A é quanto % de B?</div>
+          <div class="card-formula">% = (A / B) × 100</div>
+          <div class="field-group"><div class="field-label">Valor A</div><input class="field-input" id="pab-a" type="number" placeholder="ex: 75" step="any"></div>
+          <div class="field-group"><div class="field-label">Valor B</div><input class="field-input" id="pab-b" type="number" placeholder="ex: 300" step="any"></div>
+          <button class="calc-btn" onclick="calcPctDeB()">Calcular</button>
+          <div class="result-box" id="res-pab"></div>
+        </div>
+
+        <!-- Desconto -->
+        <div class="calc-card orange">
+          <div class="card-title">🏷 Desconto / Aumento</div>
+          <div class="card-formula">Valor Final = X ± (P% × X)</div>
+          <div class="field-group"><div class="field-label">Preço original (X)</div><input class="field-input" id="desc-x" type="number" placeholder="ex: 500" step="any"></div>
+          <div class="field-group"><div class="field-label">% Desconto (-) / Aumento (+)</div><input class="field-input" id="desc-p" type="number" placeholder="ex: -20 ou 10" step="any"></div>
+          <button class="calc-btn" onclick="calcDesconto()">Calcular</button>
+          <div class="result-box" id="res-desc"></div>
+        </div>
+
+        <!-- Regra de 3 -->
+        <div class="calc-card purple">
+          <div class="card-title">↔ Regra de Três Simples</div>
+          <div class="card-formula">A/B = C/X → X = (B × C) / A</div>
+          <div class="field-group"><div class="field-label">A</div><input class="field-input" id="r3-a" type="number" placeholder="ex: 5" step="any"></div>
+          <div class="field-group"><div class="field-label">B</div><input class="field-input" id="r3-b" type="number" placeholder="ex: 20" step="any"></div>
+          <div class="field-group"><div class="field-label">C</div><input class="field-input" id="r3-c" type="number" placeholder="ex: 8" step="any"></div>
+          <button class="calc-btn" onclick="calcR3()">Calcular X</button>
+          <div class="result-box" id="res-r3"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== ÁLGEBRA ===================== -->
+    <div class="section" id="section-algebra">
+      <div class="section-header">
+        <div class="section-title">Álgebra e <span>Aritmética</span></div>
+        <div class="section-desc">// potência, raiz, logaritmo, MDC, MMC, progressões</div>
+      </div>
+      <div class="calcs-grid">
+
+        <div class="calc-card">
+          <div class="card-title">⚡ Potenciação e Radiciação</div>
+          <div class="card-formula">bⁿ e ⁿ√b</div>
+          <div class="field-group"><div class="field-label">Base (b)</div><input class="field-input" id="pot-b" type="number" placeholder="ex: 2" step="any"></div>
+          <div class="field-group"><div class="field-label">Expoente / Índice (n)</div><input class="field-input" id="pot-n" type="number" placeholder="ex: 8" step="any"></div>
+          <button class="calc-btn" onclick="calcPot()">Calcular</button>
+          <div class="result-box" id="res-pot"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">📋 Logaritmo</div>
+          <div class="card-formula">logₙ(x) = ln(x)/ln(n)</div>
+          <div class="field-group"><div class="field-label">Número (x)</div><input class="field-input" id="log-x" type="number" placeholder="ex: 100" step="any"></div>
+          <div class="field-group"><div class="field-label">Base (n) — vazio = log10</div><input class="field-input" id="log-n" type="number" placeholder="ex: 10" step="any"></div>
+          <button class="calc-btn" onclick="calcLog()">Calcular</button>
+          <div class="result-box" id="res-log"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">🔢 MDC e MMC</div>
+          <div class="card-formula">Maior Divisor Comum / Menor Múltiplo</div>
+          <div class="field-group"><div class="field-label">Número A</div><input class="field-input" id="mdc-a" type="number" placeholder="ex: 36" step="1"></div>
+          <div class="field-group"><div class="field-label">Número B</div><input class="field-input" id="mdc-b" type="number" placeholder="ex: 48" step="1"></div>
+          <button class="calc-btn" onclick="calcMDC()">Calcular</button>
+          <div class="result-box" id="res-mdc"></div>
+        </div>
+
+        <!-- PA -->
+        <div class="calc-card">
+          <div class="card-title">➡ Progressão Aritmética</div>
+          <div class="card-formula">an = a1 + (n-1)·r | Sn = n(a1+an)/2</div>
+          <div class="field-group"><div class="field-label">Primeiro termo (a1)</div><input class="field-input" id="pa-a1" type="number" placeholder="ex: 3" step="any"></div>
+          <div class="field-group"><div class="field-label">Razão (r)</div><input class="field-input" id="pa-r" type="number" placeholder="ex: 2" step="any"></div>
+          <div class="field-group"><div class="field-label">Nº de termos (n)</div><input class="field-input" id="pa-n" type="number" placeholder="ex: 10" step="1" min="1"></div>
+          <button class="calc-btn" onclick="calcPA()">Calcular</button>
+          <div class="result-box" id="res-pa"></div>
+        </div>
+
+        <!-- PG -->
+        <div class="calc-card orange">
+          <div class="card-title">📈 Progressão Geométrica</div>
+          <div class="card-formula">an = a1 × qⁿ⁻¹ | Sn = a1(qⁿ-1)/(q-1)</div>
+          <div class="field-group"><div class="field-label">Primeiro termo (a1)</div><input class="field-input" id="pg-a1" type="number" placeholder="ex: 2" step="any"></div>
+          <div class="field-group"><div class="field-label">Razão (q)</div><input class="field-input" id="pg-q" type="number" placeholder="ex: 3" step="any"></div>
+          <div class="field-group"><div class="field-label">Nº de termos (n)</div><input class="field-input" id="pg-n" type="number" placeholder="ex: 6" step="1" min="1"></div>
+          <button class="calc-btn" onclick="calcPG()">Calcular</button>
+          <div class="result-box" id="res-pg"></div>
+        </div>
+
+        <!-- IMC -->
+        <div class="calc-card purple">
+          <div class="card-title">⚖️ IMC</div>
+          <div class="card-formula">IMC = Peso / Altura²</div>
+          <div class="field-group"><div class="field-label">Peso (kg)</div><input class="field-input" id="imc-p" type="number" placeholder="ex: 70" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura (m)</div><input class="field-input" id="imc-h" type="number" placeholder="ex: 1.75" step="any"></div>
+          <button class="calc-btn" onclick="calcIMC()">Calcular</button>
+          <div class="result-box" id="res-imc"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== CONVERSÕES ===================== -->
+    <div class="section" id="section-conversoes">
+      <div class="section-header">
+        <div class="section-title">Conversões de <span>Unidades</span></div>
+        <div class="section-desc">// temperatura, comprimento, peso, velocidade</div>
+      </div>
+      <div class="calcs-grid">
+
+        <div class="calc-card">
+          <div class="card-title">🌡 Temperatura</div>
+          <div class="card-formula">°C↔°F↔K</div>
+          <div class="field-group"><div class="field-label">Valor</div><input class="field-input" id="temp-v" type="number" placeholder="ex: 100" step="any"></div>
+          <div class="field-group">
+            <div class="field-label">De</div>
+            <select class="field-input" id="temp-de">
+              <option value="C">Celsius (°C)</option>
+              <option value="F">Fahrenheit (°F)</option>
+              <option value="K">Kelvin (K)</option>
+            </select>
+          </div>
+          <button class="calc-btn" onclick="calcTemp()">Converter</button>
+          <div class="result-box" id="res-temp"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">📏 Comprimento</div>
+          <div class="card-formula">m ↔ km ↔ cm ↔ mm ↔ mi ↔ ft ↔ in</div>
+          <div class="field-group"><div class="field-label">Valor</div><input class="field-input" id="comp-v" type="number" placeholder="ex: 1" step="any"></div>
+          <div class="field-group">
+            <div class="field-label">De</div>
+            <select class="field-input" id="comp-de">
+              <option value="m">Metro (m)</option>
+              <option value="km">Quilômetro (km)</option>
+              <option value="cm">Centímetro (cm)</option>
+              <option value="mm">Milímetro (mm)</option>
+              <option value="mi">Milha (mi)</option>
+              <option value="ft">Pé (ft)</option>
+              <option value="in">Polegada (in)</option>
+            </select>
+          </div>
+          <button class="calc-btn" onclick="calcComp()">Converter Tudo</button>
+          <div class="result-box" id="res-comp"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">⚖️ Massa / Peso</div>
+          <div class="card-formula">kg ↔ g ↔ mg ↔ lb ↔ oz</div>
+          <div class="field-group"><div class="field-label">Valor</div><input class="field-input" id="mass-v" type="number" placeholder="ex: 1" step="any"></div>
+          <div class="field-group">
+            <div class="field-label">De</div>
+            <select class="field-input" id="mass-de">
+              <option value="kg">Quilograma (kg)</option>
+              <option value="g">Grama (g)</option>
+              <option value="mg">Miligrama (mg)</option>
+              <option value="t">Tonelada (t)</option>
+              <option value="lb">Libra (lb)</option>
+              <option value="oz">Onça (oz)</option>
+            </select>
+          </div>
+          <button class="calc-btn" onclick="calcMass()">Converter Tudo</button>
+          <div class="result-box" id="res-mass"></div>
+        </div>
+
+        <div class="calc-card">
+          <div class="card-title">🚀 Velocidade</div>
+          <div class="card-formula">km/h ↔ m/s ↔ mph ↔ nós</div>
+          <div class="field-group"><div class="field-label">Valor</div><input class="field-input" id="vel-v" type="number" placeholder="ex: 100" step="any"></div>
+          <div class="field-group">
+            <div class="field-label">De</div>
+            <select class="field-input" id="vel-de">
+              <option value="kmh">km/h</option>
+              <option value="ms">m/s</option>
+              <option value="mph">mph</option>
+              <option value="kn">Nós (kn)</option>
+            </select>
+          </div>
+          <button class="calc-btn" onclick="calcVel()">Converter Tudo</button>
+          <div class="result-box" id="res-vel"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== FÍSICA ===================== -->
+    <div class="section" id="section-fisica">
+      <div class="section-header">
+        <div class="section-title">Fórmulas de <span>Física</span></div>
+        <div class="section-desc">// cinemática, dinâmica, energia, óptica e mais</div>
+      </div>
+      <div class="calcs-grid">
+
+        <div class="calc-card">
+          <div class="card-title">🚗 Velocidade Média</div>
+          <div class="card-formula">v = Δd / Δt</div>
+          <div class="field-group"><div class="field-label">Distância Δd (m)</div><input class="field-input" id="fv-d" type="number" placeholder="ex: 100" step="any"></div>
+          <div class="field-group"><div class="field-label">Tempo Δt (s)</div><input class="field-input" id="fv-t" type="number" placeholder="ex: 10" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('vel')">Calcular</button>
+          <div class="result-box" id="res-fv"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">⚡ 2ª Lei de Newton</div>
+          <div class="card-formula">F = m × a</div>
+          <div class="field-group"><div class="field-label">Massa m (kg)</div><input class="field-input" id="fn-m" type="number" placeholder="ex: 10" step="any"></div>
+          <div class="field-group"><div class="field-label">Aceleração a (m/s²)</div><input class="field-input" id="fn-a" type="number" placeholder="ex: 9.8" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('newton')">Calcular Força</button>
+          <div class="result-box" id="res-fn"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">🔋 Energia Cinética</div>
+          <div class="card-formula">Ec = (m × v²) / 2</div>
+          <div class="field-group"><div class="field-label">Massa m (kg)</div><input class="field-input" id="fec-m" type="number" placeholder="ex: 5" step="any"></div>
+          <div class="field-group"><div class="field-label">Velocidade v (m/s)</div><input class="field-input" id="fec-v" type="number" placeholder="ex: 10" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('ec')">Calcular</button>
+          <div class="result-box" id="res-fec"></div>
+        </div>
+
+        <div class="calc-card">
+          <div class="card-title">🏔️ Energia Potencial</div>
+          <div class="card-formula">Ep = m × g × h</div>
+          <div class="field-group"><div class="field-label">Massa m (kg)</div><input class="field-input" id="fep-m" type="number" placeholder="ex: 3" step="any"></div>
+          <div class="field-group"><div class="field-label">Altura h (m)</div><input class="field-input" id="fep-h" type="number" placeholder="ex: 20" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('ep')">Calcular (g=9.8)</button>
+          <div class="result-box" id="res-fep"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">🌡️ Lei de Ohm</div>
+          <div class="card-formula">V = R × I</div>
+          <div class="field-group"><div class="field-label">Resistência R (Ω) — vazio p/ calcular</div><input class="field-input" id="fohm-r" type="number" placeholder="ex: 10" step="any"></div>
+          <div class="field-group"><div class="field-label">Corrente I (A) — vazio p/ calcular</div><input class="field-input" id="fohm-i" type="number" placeholder="ex: 2" step="any"></div>
+          <div class="field-group"><div class="field-label">Tensão V (V) — vazio p/ calcular</div><input class="field-input" id="fohm-v" type="number" placeholder="ex: 20" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('ohm')">Calcular incógnita</button>
+          <div class="result-box" id="res-fohm"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">💡 Potência Elétrica</div>
+          <div class="card-formula">P = V × I = I²R = V²/R</div>
+          <div class="field-group"><div class="field-label">Tensão V (V)</div><input class="field-input" id="fpe-v" type="number" placeholder="ex: 220" step="any"></div>
+          <div class="field-group"><div class="field-label">Corrente I (A)</div><input class="field-input" id="fpe-i" type="number" placeholder="ex: 2" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('pot')">Calcular</button>
+          <div class="result-box" id="res-fpe"></div>
+        </div>
+
+        <div class="calc-card">
+          <div class="card-title">🌊 MRUV — Cinemática</div>
+          <div class="card-formula">v = v₀ + at | d = v₀t + at²/2</div>
+          <div class="field-group"><div class="field-label">Vel. inicial v₀ (m/s)</div><input class="field-input" id="fmruv-v0" type="number" placeholder="ex: 0" step="any"></div>
+          <div class="field-group"><div class="field-label">Aceleração a (m/s²)</div><input class="field-input" id="fmruv-a" type="number" placeholder="ex: 5" step="any"></div>
+          <div class="field-group"><div class="field-label">Tempo t (s)</div><input class="field-input" id="fmruv-t" type="number" placeholder="ex: 4" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('mruv')">Calcular</button>
+          <div class="result-box" id="res-fmruv"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">🔊 Pressão</div>
+          <div class="card-formula">P = F / A</div>
+          <div class="field-group"><div class="field-label">Força F (N)</div><input class="field-input" id="fps-f" type="number" placeholder="ex: 100" step="any"></div>
+          <div class="field-group"><div class="field-label">Área A (m²)</div><input class="field-input" id="fps-a" type="number" placeholder="ex: 0.5" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('pressao')">Calcular</button>
+          <div class="result-box" id="res-fps"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">🌡️ Gases Ideais</div>
+          <div class="card-formula">PV = nRT (R = 8.314)</div>
+          <div class="field-group"><div class="field-label">Pressão P (Pa) — vazio p/ calcular</div><input class="field-input" id="fgi-p" type="number" placeholder="ex: 101325" step="any"></div>
+          <div class="field-group"><div class="field-label">Volume V (m³) — vazio p/ calcular</div><input class="field-input" id="fgi-v" type="number" placeholder="ex: 0.0224" step="any"></div>
+          <div class="field-group"><div class="field-label">Quantidade n (mol)</div><input class="field-input" id="fgi-n" type="number" placeholder="ex: 1" step="any"></div>
+          <div class="field-group"><div class="field-label">Temperatura T (K)</div><input class="field-input" id="fgi-t" type="number" placeholder="ex: 273" step="any"></div>
+          <button class="calc-btn" onclick="fCalc('gas')">Calcular incógnita</button>
+          <div class="result-box" id="res-fgi"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== GEOMETRIA ANALÍTICA ===================== -->
+    <div class="section" id="section-geoanalitica">
+      <div class="section-header">
+        <div class="section-title">Geometria <span>Analítica</span></div>
+        <div class="section-desc">// distância, ponto médio, retas, circunferências no plano</div>
+      </div>
+      <div class="calcs-grid">
+
+        <div class="calc-card">
+          <div class="card-title">📍 Distância entre Pontos</div>
+          <div class="card-formula">d = √((x₂-x₁)² + (y₂-y₁)²)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+            <div class="field-group"><div class="field-label">x₁</div><input class="field-input" id="ga-x1" type="number" placeholder="0" step="any"></div>
+            <div class="field-group"><div class="field-label">y₁</div><input class="field-input" id="ga-y1" type="number" placeholder="0" step="any"></div>
+            <div class="field-group"><div class="field-label">x₂</div><input class="field-input" id="ga-x2" type="number" placeholder="3" step="any"></div>
+            <div class="field-group"><div class="field-label">y₂</div><input class="field-input" id="ga-y2" type="number" placeholder="4" step="any"></div>
+          </div>
+          <button class="calc-btn" onclick="gaCalc('dist')">Calcular</button>
+          <div class="result-box" id="res-gadist"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">🎯 Ponto Médio</div>
+          <div class="card-formula">M = ((x₁+x₂)/2, (y₁+y₂)/2)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+            <div class="field-group"><div class="field-label">x₁</div><input class="field-input" id="ga-mx1" type="number" placeholder="1" step="any"></div>
+            <div class="field-group"><div class="field-label">y₁</div><input class="field-input" id="ga-my1" type="number" placeholder="2" step="any"></div>
+            <div class="field-group"><div class="field-label">x₂</div><input class="field-input" id="ga-mx2" type="number" placeholder="5" step="any"></div>
+            <div class="field-group"><div class="field-label">y₂</div><input class="field-input" id="ga-my2" type="number" placeholder="8" step="any"></div>
+          </div>
+          <button class="calc-btn" onclick="gaCalc('mid')">Calcular</button>
+          <div class="result-box" id="res-gamid"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">📈 Coeficiente Angular</div>
+          <div class="card-formula">m = (y₂-y₁)/(x₂-x₁)</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem">
+            <div class="field-group"><div class="field-label">x₁</div><input class="field-input" id="ga-cx1" type="number" placeholder="0" step="any"></div>
+            <div class="field-group"><div class="field-label">y₁</div><input class="field-input" id="ga-cy1" type="number" placeholder="1" step="any"></div>
+            <div class="field-group"><div class="field-label">x₂</div><input class="field-input" id="ga-cx2" type="number" placeholder="2" step="any"></div>
+            <div class="field-group"><div class="field-label">y₂</div><input class="field-input" id="ga-cy2" type="number" placeholder="5" step="any"></div>
+          </div>
+          <button class="calc-btn" onclick="gaCalc('slope')">Calcular</button>
+          <div class="result-box" id="res-gaslope"></div>
+        </div>
+
+        <div class="calc-card full">
+          <div class="card-title">📐 Área de Triângulo pelos Vértices</div>
+          <div class="card-formula">A = |x₁(y₂-y₃) + x₂(y₃-y₁) + x₃(y₁-y₂)| / 2</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem">
+            <div class="field-group"><div class="field-label">x₁, y₁</div><div style="display:flex;gap:0.4rem"><input class="field-input" id="ga-tx1" type="number" placeholder="0" step="any"><input class="field-input" id="ga-ty1" type="number" placeholder="0" step="any"></div></div>
+            <div class="field-group"><div class="field-label">x₂, y₂</div><div style="display:flex;gap:0.4rem"><input class="field-input" id="ga-tx2" type="number" placeholder="4" step="any"><input class="field-input" id="ga-ty2" type="number" placeholder="0" step="any"></div></div>
+            <div class="field-group"><div class="field-label">x₃, y₃</div><div style="display:flex;gap:0.4rem"><input class="field-input" id="ga-tx3" type="number" placeholder="2" step="any"><input class="field-input" id="ga-ty3" type="number" placeholder="3" step="any"></div></div>
+          </div>
+          <button class="calc-btn" onclick="gaCalc('triarea')">Calcular Área</button>
+          <div class="result-box" id="res-gatri"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">⭕ Equação da Circunferência</div>
+          <div class="card-formula">(x-a)² + (y-b)² = r²</div>
+          <div class="field-group"><div class="field-label">Centro a (x)</div><input class="field-input" id="ga-ca" type="number" placeholder="0" step="any"></div>
+          <div class="field-group"><div class="field-label">Centro b (y)</div><input class="field-input" id="ga-cb" type="number" placeholder="0" step="any"></div>
+          <div class="field-group"><div class="field-label">Raio r</div><input class="field-input" id="ga-cr" type="number" placeholder="5" step="any"></div>
+          <button class="calc-btn" onclick="gaCalc('circ')">Gerar Equação</button>
+          <div class="result-box" id="res-gacirc"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">↔ Distância Ponto-Reta</div>
+          <div class="card-formula">d = |ax₀+by₀+c| / √(a²+b²)</div>
+          <div class="field-group"><div class="field-label">Reta: ax + by + c = 0 (a, b, c)</div>
+            <div style="display:flex;gap:0.4rem">
+              <input class="field-input" id="ga-ra" type="number" placeholder="a" step="any">
+              <input class="field-input" id="ga-rb" type="number" placeholder="b" step="any">
+              <input class="field-input" id="ga-rc" type="number" placeholder="c" step="any">
+            </div>
+          </div>
+          <div class="field-group"><div class="field-label">Ponto (x₀, y₀)</div>
+            <div style="display:flex;gap:0.4rem">
+              <input class="field-input" id="ga-px" type="number" placeholder="x₀" step="any">
+              <input class="field-input" id="ga-py" type="number" placeholder="y₀" step="any">
+            </div>
+          </div>
+          <button class="calc-btn" onclick="gaCalc('ptreta')">Calcular</button>
+          <div class="result-box" id="res-gaptreta"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ===================== BASES / BITS ===================== -->
+    <div class="section" id="section-bases">
+      <div class="section-header">
+        <div class="section-title">Bases e <span>Bits</span></div>
+        <div class="section-desc">// binário, octal, hexadecimal, operações bit a bit</div>
+      </div>
+      <div class="calcs-grid">
+
+        <div class="calc-card full">
+          <div class="card-title">🔢 Conversor de Bases</div>
+          <div class="card-formula">Dec ↔ Bin ↔ Oct ↔ Hex</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem">
+            <div class="field-group">
+              <div class="field-label">Valor</div>
+              <input class="field-input" id="base-val" type="text" placeholder="ex: 255">
+            </div>
+            <div class="field-group">
+              <div class="field-label">Base de entrada</div>
+              <select class="field-input" id="base-from">
+                <option value="10">Decimal (10)</option>
+                <option value="2">Binário (2)</option>
+                <option value="8">Octal (8)</option>
+                <option value="16">Hexadecimal (16)</option>
+              </select>
+            </div>
+          </div>
+          <button class="calc-btn" onclick="calcBases()">Converter Tudo</button>
+          <div class="result-box" id="res-base"></div>
+        </div>
+
+        <div class="calc-card">
+          <div class="card-title">⚙️ Operações Bitwise</div>
+          <div class="card-formula">AND, OR, XOR, NOT, shifts</div>
+          <div class="field-group"><div class="field-label">Número A (decimal)</div><input class="field-input" id="bit-a" type="number" placeholder="ex: 12" step="1"></div>
+          <div class="field-group"><div class="field-label">Número B (decimal)</div><input class="field-input" id="bit-b" type="number" placeholder="ex: 10" step="1"></div>
+          <button class="calc-btn" onclick="calcBitwise()">Calcular</button>
+          <div class="result-box" id="res-bit"></div>
+        </div>
+
+        <div class="calc-card orange">
+          <div class="card-title">💾 Tamanhos de Dados</div>
+          <div class="card-formula">bit → byte → KB → MB → GB → TB</div>
+          <div class="field-group"><div class="field-label">Valor</div><input class="field-input" id="byte-v" type="number" placeholder="ex: 1024" step="any"></div>
+          <div class="field-group">
+            <div class="field-label">Unidade</div>
+            <select class="field-input" id="byte-u">
+              <option value="bit">Bit</option>
+              <option value="B">Byte</option>
+              <option value="KB">Kilobyte (KB)</option>
+              <option value="MB">Megabyte (MB)</option>
+              <option value="GB">Gigabyte (GB)</option>
+              <option value="TB">Terabyte (TB)</option>
+            </select>
+          </div>
+          <button class="calc-btn" onclick="calcBytes()">Converter Tudo</button>
+          <div class="result-box" id="res-byte"></div>
+        </div>
+
+        <div class="calc-card purple">
+          <div class="card-title">🔤 ASCII / Char</div>
+          <div class="card-formula">Char ↔ Código ASCII/Unicode</div>
+          <div class="field-group"><div class="field-label">Caractere ou texto</div><input class="field-input" id="ascii-c" type="text" placeholder="ex: A" maxlength="20"></div>
+          <div class="field-group"><div class="field-label">Código ASCII (decimal)</div><input class="field-input" id="ascii-n" type="number" placeholder="ex: 65" step="1" min="0" max="65535"></div>
+          <button class="calc-btn" onclick="calcAscii()">Converter</button>
+          <div class="result-box" id="res-ascii"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /container -->
+
+<script>
+// ─────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────
+function r(id) { return parseFloat(document.getElementById(id).value); }
+function s(id, txt, isError) {
+  const el = document.getElementById(id);
+  el.textContent = txt;
+  el.className = 'result-box visible' + (isError ? ' error' : '');
+}
+function fmt(n, decimals = 4) {
+  if (isNaN(n) || !isFinite(n)) return '—';
+  return +n.toFixed(decimals) + '';
+}
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.cat-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  if(btn) btn.classList.add('active');
+}
+
+// ─────────────────────────────────────────────
+// ÁREAS
+// ─────────────────────────────────────────────
+function calcArea(type) {
+  let res = '';
+  switch(type) {
+    case 'tri': {
+      const b = r('tri-b'), h = r('tri-h');
+      if (isNaN(b)||isNaN(h)) return s('res-tri','⚠ Preencha todos os campos.',true);
+      s('res-tri', `Área = (${b} × ${h}) / 2 = ${fmt(b*h/2)} u²`);
+      break;
+    }
+    case 'quad': {
+      const l = r('quad-l');
+      if (isNaN(l)) return s('res-quad','⚠ Preencha o campo.',true);
+      s('res-quad', `Área = ${l}² = ${fmt(l*l)} u²`);
+      break;
+    }
+    case 'ret': {
+      const b = r('ret-b'), h = r('ret-h');
+      if (isNaN(b)||isNaN(h)) return s('res-ret','⚠ Preencha todos os campos.',true);
+      s('res-ret', `Área = ${b} × ${h} = ${fmt(b*h)} u²`);
+      break;
+    }
+    case 'circ': {
+      const rad = r('circ-r');
+      if (isNaN(rad)) return s('res-circ','⚠ Preencha o campo.',true);
+      s('res-circ', `Área = π × ${rad}² = ${fmt(Math.PI*rad*rad)} u²`);
+      break;
+    }
+    case 'trap': {
+      const B = r('trap-B'), b = r('trap-b'), h = r('trap-h');
+      if (isNaN(B)||isNaN(b)||isNaN(h)) return s('res-trap','⚠ Preencha todos os campos.',true);
+      s('res-trap', `Área = ((${B} + ${b}) × ${h}) / 2 = ${fmt((B+b)*h/2)} u²`);
+      break;
+    }
+    case 'los': {
+      const D = r('los-D'), d = r('los-d');
+      if (isNaN(D)||isNaN(d)) return s('res-los','⚠ Preencha todos os campos.',true);
+      s('res-los', `Área = (${D} × ${d}) / 2 = ${fmt(D*d/2)} u²`);
+      break;
+    }
+    case 'par': {
+      const b = r('par-b'), h = r('par-h');
+      if (isNaN(b)||isNaN(h)) return s('res-par','⚠ Preencha todos os campos.',true);
+      s('res-par', `Área = ${b} × ${h} = ${fmt(b*h)} u²`);
+      break;
+    }
+    case 'set': {
+      const rad = r('set-r'), ang = r('set-ang');
+      if (isNaN(rad)||isNaN(ang)) return s('res-set','⚠ Preencha todos os campos.',true);
+      s('res-set', `Área = (${ang}/360) × π × ${rad}² = ${fmt((ang/360)*Math.PI*rad*rad)} u²`);
+      break;
+    }
+    case 'hex': {
+      const l = r('hex-l');
+      if (isNaN(l)) return s('res-hex','⚠ Preencha o campo.',true);
+      s('res-hex', `Área = (3√3/2) × ${l}² = ${fmt((3*Math.sqrt(3)/2)*l*l)} u²`);
+      break;
+    }
+    case 'eli': {
+      const a = r('eli-a'), b = r('eli-b');
+      if (isNaN(a)||isNaN(b)) return s('res-eli','⚠ Preencha todos os campos.',true);
+      s('res-eli', `Área = π × ${a} × ${b} = ${fmt(Math.PI*a*b)} u²`);
+      break;
+    }
+  }
+}
+
+function calcHeron() {
+  const a = r('her-a'), b = r('her-b'), c = r('her-c');
+  if (isNaN(a)||isNaN(b)||isNaN(c)) return s('res-heron','⚠ Preencha todos os campos.',true);
+  const semi = (a+b+c)/2;
+  const inner = semi*(semi-a)*(semi-b)*(semi-c);
+  if (inner < 0) return s('res-heron','⚠ Esses lados não formam um triângulo válido.',true);
+  const area = Math.sqrt(inner);
+  s('res-heron', `s = (${a}+${b}+${c})/2 = ${fmt(semi)}\nÁrea = √(${fmt(semi)}×${fmt(semi-a)}×${fmt(semi-b)}×${fmt(semi-c)}) = ${fmt(area)} u²`);
+}
+
+// ─────────────────────────────────────────────
+// PERÍMETROS
+// ─────────────────────────────────────────────
+function calcPerim(type) {
+  switch(type) {
+    case 'pq': {
+      const l = r('pq-l');
+      if (isNaN(l)) return s('res-pq','⚠ Preencha o campo.',true);
+      s('res-pq', `P = 4 × ${l} = ${fmt(4*l)} u`);
+      break;
+    }
+    case 'pr': {
+      const b = r('pr-b'), h = r('pr-h');
+      if (isNaN(b)||isNaN(h)) return s('res-pr','⚠ Preencha todos os campos.',true);
+      s('res-pr', `P = 2 × (${b} + ${h}) = ${fmt(2*(b+h))} u`);
+      break;
+    }
+    case 'pc': {
+      const rad = r('pc-r');
+      if (isNaN(rad)) return s('res-pc','⚠ Preencha o campo.',true);
+      s('res-pc', `C = 2 × π × ${rad} = ${fmt(2*Math.PI*rad)} u`);
+      break;
+    }
+    case 'pt': {
+      const a = r('pt-a'), b = r('pt-b'), c = r('pt-c');
+      if (isNaN(a)||isNaN(b)||isNaN(c)) return s('res-pt','⚠ Preencha todos os campos.',true);
+      s('res-pt', `P = ${a} + ${b} + ${c} = ${fmt(a+b+c)} u`);
+      break;
+    }
+    case 'ph': {
+      const l = r('ph-l');
+      if (isNaN(l)) return s('res-ph','⚠ Preencha o campo.',true);
+      s('res-ph', `P = 6 × ${l} = ${fmt(6*l)} u`);
+      break;
+    }
+    case 'pp': {
+      const n = r('pp-n'), l = r('pp-l');
+      if (isNaN(n)||isNaN(l)) return s('res-pp','⚠ Preencha todos os campos.',true);
+      s('res-pp', `P = ${n} × ${l} = ${fmt(n*l)} u`);
+      break;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────
+// VOLUMES
+// ─────────────────────────────────────────────
+function calcVol(type) {
+  switch(type) {
+    case 'vcb': {
+      const l = r('vcb-l');
+      if (isNaN(l)) return s('res-vcb','⚠ Preencha o campo.',true);
+      s('res-vcb', `V = ${l}³ = ${fmt(l**3)} u³`);
+      break;
+    }
+    case 'vpp': {
+      const a = r('vpp-a'), b = r('vpp-b'), c = r('vpp-c');
+      if (isNaN(a)||isNaN(b)||isNaN(c)) return s('res-vpp','⚠ Preencha todos os campos.',true);
+      s('res-vpp', `V = ${a} × ${b} × ${c} = ${fmt(a*b*c)} u³`);
+      break;
+    }
+    case 'ves': {
+      const rad = r('ves-r');
+      if (isNaN(rad)) return s('res-ves','⚠ Preencha o campo.',true);
+      s('res-ves', `V = (4/3) × π × ${rad}³ = ${fmt((4/3)*Math.PI*rad**3)} u³`);
+      break;
+    }
+    case 'vcl': {
+      const rad = r('vcl-r'), h = r('vcl-h');
+      if (isNaN(rad)||isNaN(h)) return s('res-vcl','⚠ Preencha todos os campos.',true);
+      s('res-vcl', `V = π × ${rad}² × ${h} = ${fmt(Math.PI*rad**2*h)} u³`);
+      break;
+    }
+    case 'vco': {
+      const rad = r('vco-r'), h = r('vco-h');
+      if (isNaN(rad)||isNaN(h)) return s('res-vco','⚠ Preencha todos os campos.',true);
+      s('res-vco', `V = (π × ${rad}² × ${h}) / 3 = ${fmt(Math.PI*rad**2*h/3)} u³`);
+      break;
+    }
+    case 'vpi': {
+      const ab = r('vpi-ab'), h = r('vpi-h');
+      if (isNaN(ab)||isNaN(h)) return s('res-vpi','⚠ Preencha todos os campos.',true);
+      s('res-vpi', `V = (${ab} × ${h}) / 3 = ${fmt(ab*h/3)} u³`);
+      break;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────
+// TEOREMAS
+// ─────────────────────────────────────────────
+function calcPitagoras() {
+  const a = r('pit-a'), b = r('pit-b');
+  if (isNaN(a)||isNaN(b)) return s('res-pit','⚠ Preencha todos os campos.',true);
+  const c = Math.sqrt(a**2 + b**2);
+  s('res-pit', `c² = ${a}² + ${b}² = ${a**2} + ${b**2} = ${a**2+b**2}\nc = √${a**2+b**2} = ${fmt(c)}`);
+}
+
+function calcTales() {
+  const a = r('tal-a'), b = r('tal-b'), c = r('tal-c');
+  if (isNaN(a)||isNaN(b)||isNaN(c)) return s('res-tal','⚠ Preencha todos os campos.',true);
+  if (a === 0) return s('res-tal','⚠ Segmento a não pode ser zero.',true);
+  const d = (b*c)/a;
+  s('res-tal', `d = (b × c) / a\nd = (${b} × ${c}) / ${a} = ${fmt(d)}`);
+}
+
+function calcBhaskara() {
+  const a = r('bha-a'), b = r('bha-b'), c = r('bha-c');
+  if (isNaN(a)||isNaN(b)||isNaN(c)) return s('res-bha','⚠ Preencha todos os campos.',true);
+  if (a === 0) return s('res-bha','⚠ Coeficiente a não pode ser zero.',true);
+  const delta = b**2 - 4*a*c;
+  if (delta < 0) {
+    s('res-bha', `Δ = ${b}² - 4×${a}×${c} = ${fmt(delta)}\n\nΔ < 0 → Sem raízes reais\n(raízes complexas: x = ${fmt(-b/(2*a))} ± ${fmt(Math.sqrt(-delta)/(2*a))}i)`);
+  } else if (delta === 0) {
+    const x = -b/(2*a);
+    s('res-bha', `Δ = ${fmt(delta)} (raiz dupla)\nx = -b / 2a = ${fmt(x)}`);
+  } else {
+    const x1 = (-b + Math.sqrt(delta))/(2*a);
+    const x2 = (-b - Math.sqrt(delta))/(2*a);
+    s('res-bha', `Δ = ${b}² - 4×${a}×${c} = ${fmt(delta)}\n√Δ = ${fmt(Math.sqrt(delta))}\n\nx₁ = (-${b} + ${fmt(Math.sqrt(delta))}) / ${2*a} = ${fmt(x1)}\nx₂ = (-${b} - ${fmt(Math.sqrt(delta))}) / ${2*a} = ${fmt(x2)}`);
+  }
+}
+
+function calcTrig() {
+  const ang = r('trig-ang');
+  if (isNaN(ang)) return s('res-trig','⚠ Preencha o ângulo.',true);
+  const rad = ang * Math.PI / 180;
+  s('res-trig', `sen(${ang}°) = ${fmt(Math.sin(rad))}\ncos(${ang}°) = ${fmt(Math.cos(rad))}\ntan(${ang}°) = ${ang % 90 === 0 && ang % 180 !== 0 ? 'indefinido' : fmt(Math.tan(rad))}`);
+}
+
+function calcLeiCossenos() {
+  const a = r('lc-a'), b = r('lc-b'), C = r('lc-C');
+  if (isNaN(a)||isNaN(b)||isNaN(C)) return s('res-lc','⚠ Preencha todos os campos.',true);
+  const Crad = C * Math.PI / 180;
+  const c2 = a**2 + b**2 - 2*a*b*Math.cos(Crad);
+  if (c2 < 0) return s('res-lc','⚠ Resultado inválido com esses valores.',true);
+  const c = Math.sqrt(c2);
+  s('res-lc', `c² = ${a}² + ${b}² - 2×${a}×${b}×cos(${C}°)\nc² = ${fmt(c2)}\nc = ${fmt(c)}`);
+}
+
+function calcLeiSenos() {
+  const a = r('ls-a'), A = r('ls-A'), B = r('ls-B');
+  if (isNaN(a)||isNaN(A)||isNaN(B)) return s('res-ls','⚠ Preencha todos os campos.',true);
+  const Arad = A * Math.PI / 180, Brad = B * Math.PI / 180;
+  const b = a * Math.sin(Brad) / Math.sin(Arad);
+  s('res-ls', `b = a × sen(B) / sen(A)\nb = ${a} × sen(${B}°) / sen(${A}°)\nb = ${fmt(b)}`);
+}
+
+// ─────────────────────────────────────────────
+// ESTATÍSTICA
+// ─────────────────────────────────────────────
+function parseNums(id) {
+  const raw = document.getElementById(id).value;
+  return raw.split(/[\s,;]+/).map(Number).filter(v => !isNaN(v) && v !== null);
+}
+
+function calcStats() {
+  const nums = parseNums('stat-data');
+  if (nums.length === 0) return s('res-stat','⚠ Insira pelo menos um número.',true);
+  const sorted = [...nums].sort((a,b)=>a-b);
+  const mean = nums.reduce((acc,v)=>acc+v,0)/nums.length;
+  // Mediana
+  let med;
+  const mid = Math.floor(sorted.length/2);
+  med = sorted.length%2 !== 0 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2;
+  // Moda
+  const freq = {};
+  nums.forEach(v=>freq[v]=(freq[v]||0)+1);
+  const maxF = Math.max(...Object.values(freq));
+  const modes = Object.keys(freq).filter(k=>freq[k]===maxF).map(Number);
+  const modaTxt = maxF === 1 ? 'Amodal (todos únicos)' : modes.join(', ') + ` (freq: ${maxF})`;
+  s('res-stat', `n = ${nums.length}\nDados ordenados: ${sorted.join(', ')}\n\nMédia = ${fmt(mean)}\nMediana = ${fmt(med)}\nModa = ${modaTxt}`);
+}
+
+function calcDesvio() {
+  const nums = parseNums('dp-data');
+  if (nums.length < 2) return s('res-dp','⚠ Insira pelo menos dois números.',true);
+  const mean = nums.reduce((a,v)=>a+v,0)/nums.length;
+  const variance = nums.reduce((a,v)=>a+(v-mean)**2,0)/nums.length;
+  const std = Math.sqrt(variance);
+  s('res-dp', `n = ${nums.length}\nMédia (x̄) = ${fmt(mean)}\nVariância (σ²) = ${fmt(variance)}\nDesvio Padrão (σ) = ${fmt(std)}`);
+}
+
+function factorial(n) {
+  if (n <= 1) return 1n;
+  return BigInt(n) * factorial(n-1);
+}
+
+function calcCombinacao() {
+  const n = parseInt(r('comb-n')), k = parseInt(r('comb-k'));
+  if (isNaN(n)||isNaN(k)) return s('res-comb','⚠ Preencha todos os campos.',true);
+  if (k > n) return s('res-comb','⚠ k não pode ser maior que n.',true);
+  const res = factorial(n) / (factorial(k) * factorial(n-k));
+  s('res-comb', `C(${n},${k}) = ${n}! / (${k}! × ${n-k}!) = ${res}`);
+}
+
+function calcPermutacao() {
+  const n = parseInt(r('perm-n')), k = parseInt(r('perm-k'));
+  if (isNaN(n)||isNaN(k)) return s('res-perm','⚠ Preencha todos os campos.',true);
+  if (k > n) return s('res-perm','⚠ k não pode ser maior que n.',true);
+  const res = factorial(n) / factorial(n-k);
+  s('res-perm', `P(${n},${k}) = ${n}! / ${n-k}! = ${res}`);
+}
+
+function calcFatorial() {
+  const n = parseInt(r('fat-n'));
+  if (isNaN(n)||n<0) return s('res-fat','⚠ Insira um inteiro não negativo.',true);
+  if (n > 20) return s('res-fat','⚠ Máximo 20 para exibição exata.',true);
+  s('res-fat', `${n}! = ${factorial(n)}`);
+}
+
+// ─────────────────────────────────────────────
+// FINANCEIRO
+// ─────────────────────────────────────────────
+function calcJurosSimples() {
+  const C = r('js-c'), i = r('js-i')/100, t = r('js-t');
+  if (isNaN(C)||isNaN(i)||isNaN(t)) return s('res-js','⚠ Preencha todos os campos.',true);
+  const J = C*i*t, M = C+J;
+  s('res-js', `J = ${C} × ${i} × ${t} = R$ ${fmt(J,2)}\nMontante = R$ ${fmt(M,2)}`);
+}
+
+function calcJurosCompostos() {
+  const C = r('jc-c'), i = r('jc-i')/100, t = r('jc-t');
+  if (isNaN(C)||isNaN(i)||isNaN(t)) return s('res-jc','⚠ Preencha todos os campos.',true);
+  const M = C*Math.pow(1+i,t);
+  s('res-jc', `M = ${C} × (1 + ${i})^${t}\nM = R$ ${fmt(M,2)}\nJuros = R$ ${fmt(M-C,2)}`);
+}
+
+function calcPorcentagem() {
+  const p = r('pct-p'), x = r('pct-x');
+  if (isNaN(p)||isNaN(x)) return s('res-pct','⚠ Preencha todos os campos.',true);
+  const res = (p/100)*x;
+  s('res-pct', `${p}% de ${x} = ${fmt(res,4)}`);
+}
+
+function calcPctDeB() {
+  const a = r('pab-a'), b = r('pab-b');
+  if (isNaN(a)||isNaN(b)) return s('res-pab','⚠ Preencha todos os campos.',true);
+  if (b === 0) return s('res-pab','⚠ B não pode ser zero.',true);
+  s('res-pab', `${a} é ${fmt((a/b)*100,2)}% de ${b}`);
+}
+
+function calcDesconto() {
+  const x = r('desc-x'), p = r('desc-p');
+  if (isNaN(x)||isNaN(p)) return s('res-desc','⚠ Preencha todos os campos.',true);
+  const dif = (p/100)*x, final = x + dif;
+  const tipo = p >= 0 ? 'Aumento' : 'Desconto';
+  s('res-desc', `${tipo} de ${Math.abs(p)}%\nValor da variação: R$ ${fmt(Math.abs(dif),2)}\nValor final: R$ ${fmt(final,2)}`);
+}
+
+function calcR3() {
+  const a = r('r3-a'), b = r('r3-b'), c = r('r3-c');
+  if (isNaN(a)||isNaN(b)||isNaN(c)) return s('res-r3','⚠ Preencha todos os campos.',true);
+  if (a === 0) return s('res-r3','⚠ A não pode ser zero.',true);
+  const x = (b*c)/a;
+  s('res-r3', `X = (${b} × ${c}) / ${a} = ${fmt(x)}`);
+}
+
+// ─────────────────────────────────────────────
+// ÁLGEBRA
+// ─────────────────────────────────────────────
+function calcPot() {
+  const b = r('pot-b'), n = r('pot-n');
+  if (isNaN(b)||isNaN(n)) return s('res-pot','⚠ Preencha todos os campos.',true);
+  const pot = Math.pow(b, n);
+  const rad = Math.pow(b, 1/n);
+  s('res-pot', `${b}^${n} = ${fmt(pot)}\n${n}√${b} = ${fmt(rad)}`);
+}
+
+function calcLog() {
+  const x = r('log-x');
+  const nEl = document.getElementById('log-n').value;
+  const n = nEl === '' ? 10 : parseFloat(nEl);
+  if (isNaN(x)||x<=0) return s('res-log','⚠ x deve ser positivo.',true);
+  if (isNaN(n)||n<=0||n===1) return s('res-log','⚠ Base inválida.',true);
+  const result = Math.log(x)/Math.log(n);
+  s('res-log', `log_${n}(${x}) = ln(${x}) / ln(${n}) = ${fmt(result)}\nlog₁₀(${x}) = ${fmt(Math.log10(x))}\nln(${x}) = ${fmt(Math.log(x))}`);
+}
+
+function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+function calcMDC() {
+  const a = Math.abs(Math.round(r('mdc-a'))), b = Math.abs(Math.round(r('mdc-b')));
+  if (isNaN(a)||isNaN(b)) return s('res-mdc','⚠ Preencha todos os campos.',true);
+  const mdc = gcd(a, b);
+  const mmc = (a * b) / mdc;
+  s('res-mdc', `MDC(${a}, ${b}) = ${mdc}\nMMC(${a}, ${b}) = ${mmc}`);
+}
+
+function calcPA() {
+  const a1 = r('pa-a1'), ratio = r('pa-r'), n = Math.round(r('pa-n'));
+  if (isNaN(a1)||isNaN(ratio)||isNaN(n)) return s('res-pa','⚠ Preencha todos os campos.',true);
+  const an = a1 + (n-1)*ratio;
+  const Sn = n*(a1+an)/2;
+  const terms = Array.from({length: Math.min(n,8)}, (_,i) => fmt(a1+i*ratio)).join(', ') + (n>8?', ...' :'');
+  s('res-pa', `a${n} = ${a1} + (${n}-1)×${ratio} = ${fmt(an)}\nSn = ${n}×(${fmt(a1)}+${fmt(an)})/2 = ${fmt(Sn)}\nTermos: ${terms}`);
+}
+
+function calcPG() {
+  const a1 = r('pg-a1'), q = r('pg-q'), n = Math.round(r('pg-n'));
+  if (isNaN(a1)||isNaN(q)||isNaN(n)) return s('res-pg','⚠ Preencha todos os campos.',true);
+  const an = a1 * Math.pow(q, n-1);
+  let Sn = q === 1 ? a1*n : a1*(Math.pow(q,n)-1)/(q-1);
+  const terms = Array.from({length: Math.min(n,8)}, (_,i) => fmt(a1*Math.pow(q,i))).join(', ') + (n>8?', ...' :'');
+  s('res-pg', `a${n} = ${a1} × ${q}^${n-1} = ${fmt(an)}\nSn = ${fmt(Sn)}\nTermos: ${terms}`);
+}
+
+function calcIMC() {
+  const p = r('imc-p'), h = r('imc-h');
+  if (isNaN(p)||isNaN(h)) return s('res-imc','⚠ Preencha todos os campos.',true);
+  if (h <= 0) return s('res-imc','⚠ Altura inválida.',true);
+  const imc = p / h**2;
+  let classif = '';
+  if (imc < 18.5) classif = '— Abaixo do peso';
+  else if (imc < 25) classif = '— Peso normal ✓';
+  else if (imc < 30) classif = '— Sobrepeso';
+  else if (imc < 35) classif = '— Obesidade Grau I';
+  else if (imc < 40) classif = '— Obesidade Grau II';
+  else classif = '— Obesidade Grau III';
+  s('res-imc', `IMC = ${fmt(p)} / ${fmt(h)}² = ${fmt(imc,2)} kg/m²\n${classif}`);
+}
+
+// ─────────────────────────────────────────────
+// CONVERSÕES
+// ─────────────────────────────────────────────
+function calcTemp() {
+  const v = r('temp-v'), de = document.getElementById('temp-de').value;
+  if (isNaN(v)) return s('res-temp','⚠ Preencha o valor.',true);
+  let C, F, K;
+  if (de === 'C') { C=v; F=v*9/5+32; K=v+273.15; }
+  else if (de === 'F') { C=(v-32)*5/9; F=v; K=C+273.15; }
+  else { K=v; C=v-273.15; F=C*9/5+32; }
+  s('res-temp', `${fmt(C,2)} °C\n${fmt(F,2)} °F\n${fmt(K,2)} K`);
+}
+
+function calcComp() {
+  const v = r('comp-v'), de = document.getElementById('comp-de').value;
+  if (isNaN(v)) return s('res-comp','⚠ Preencha o valor.',true);
+  const toM = {m:1,km:1000,cm:0.01,mm:0.001,mi:1609.344,ft:0.3048,in:0.0254};
+  const inM = v * toM[de];
+  const lines = Object.entries(toM).map(([u,f]) => `${fmt(inM/f,6)} ${u}`).join('\n');
+  s('res-comp', lines);
+}
+
+function calcMass() {
+  const v = r('mass-v'), de = document.getElementById('mass-de').value;
+  if (isNaN(v)) return s('res-mass','⚠ Preencha o valor.',true);
+  const toKg = {kg:1,g:0.001,mg:0.000001,t:1000,lb:0.453592,oz:0.0283495};
+  const inKg = v * toKg[de];
+  const lines = Object.entries(toKg).map(([u,f]) => `${fmt(inKg/f,6)} ${u}`).join('\n');
+  s('res-mass', lines);
+}
+
+function calcVel() {
+  const v = r('vel-v'), de = document.getElementById('vel-de').value;
+  if (isNaN(v)) return s('res-vel','⚠ Preencha o valor.',true);
+  const toMs = {kmh:1/3.6,ms:1,mph:0.44704,kn:0.514444};
+  const inMs = v * toMs[de];
+  s('res-vel', `${fmt(inMs*3.6,4)} km/h\n${fmt(inMs,4)} m/s\n${fmt(inMs/0.44704,4)} mph\n${fmt(inMs/0.514444,4)} nós`);
+}
+
+// ─────────────────────────────────────────────
+// CALCULADORA NORMAL
+// ─────────────────────────────────────────────
+let cnCurrent = '0', cnPrev = '', cnOper = null, cnNewNum = true, cnHistory = [];
+
+function cnUpdate() {
+  const disp = document.getElementById('cn-expr');
+  disp.textContent = cnCurrent;
+  disp.style.fontSize = cnCurrent.length > 12 ? '1.3rem' : cnCurrent.length > 8 ? '1.6rem' : '2rem';
+  document.getElementById('cn-history').textContent = cnOper ? `${cnPrev} ${cnOper}` : '';
+}
+
+function cnNum(v) {
+  if (cnNewNum) { cnCurrent = (v === '00') ? '0' : v; cnNewNum = false; }
+  else {
+    if (v === '00' && cnCurrent === '0') return;
+    if (cnCurrent === '0' && v !== '00') cnCurrent = v;
+    else if (cnCurrent.length < 15) cnCurrent += v;
+  }
+  cnUpdate();
+}
+
+function cnDot() {
+  if (cnNewNum) { cnCurrent = '0.'; cnNewNum = false; }
+  else if (!cnCurrent.includes('.')) cnCurrent += '.';
+  cnUpdate();
+}
+
+function cnAC() { cnCurrent='0'; cnPrev=''; cnOper=null; cnNewNum=true; document.getElementById('cn-display').textContent=''; cnUpdate(); }
+function cnDel() { if (cnCurrent.length>1) cnCurrent=cnCurrent.slice(0,-1); else cnCurrent='0'; cnUpdate(); }
+function cnToggleSign() { cnCurrent = (parseFloat(cnCurrent)*-1).toString(); cnUpdate(); }
+function cnPercent() { cnCurrent = (parseFloat(cnCurrent)/100).toString(); cnUpdate(); }
+function cnInsertPi() { cnCurrent = Math.PI.toString().slice(0,12); cnNewNum=false; cnUpdate(); }
+
+function cnOp(op) {
+  if (cnOper && !cnNewNum) cnEqual(true);
+  cnPrev = cnCurrent; cnOper = op; cnNewNum = true; cnUpdate();
+}
+
+function cnEqual(silent) {
+  if (!cnOper || !cnPrev) return;
+  const a = parseFloat(cnPrev), b = parseFloat(cnCurrent);
+  let res;
+  switch(cnOper) {
+    case '+': res = a+b; break; case '-': res = a-b; break;
+    case '*': res = a*b; break; case '/': res = b===0 ? 'Erro' : a/b; break;
+  }
+  const expr = `${cnPrev} ${cnOper} ${cnCurrent}`;
+  if (!silent) {
+    document.getElementById('cn-display').textContent = `= ${res}`;
+    cnAddHistory(expr, res);
+  }
+  cnCurrent = typeof res === 'number' ? +res.toFixed(10)+'': res;
+  cnPrev=''; cnOper=null; cnNewNum=true; cnUpdate();
+}
+
+function cnFunc(fn) {
+  const v = parseFloat(cnCurrent);
+  let res;
+  switch(fn) {
+    case 'sqrt': res = v<0 ? 'Erro' : Math.sqrt(v); break;
+    case 'sq': res = v*v; break;
+    case 'inv': res = v===0 ? 'Erro' : 1/v; break;
+    case 'log': res = v<=0 ? 'Erro' : Math.log10(v); break;
+    case 'ln': res = v<=0 ? 'Erro' : Math.log(v); break;
+    case 'sin': res = Math.sin(v*Math.PI/180); break;
+    case 'cos': res = Math.cos(v*Math.PI/180); break;
+    case 'tan': res = Math.tan(v*Math.PI/180); break;
+  }
+  const expr = `${fn}(${cnCurrent})`;
+  cnAddHistory(expr, res);
+  cnCurrent = typeof res==='number' ? +res.toFixed(10)+'' : res;
+  cnNewNum=true; document.getElementById('cn-display').textContent=`= ${cnCurrent}`; cnUpdate();
+}
+
+function cnAddHistory(expr, res) {
+  cnHistory.unshift({expr, res});
+  if (cnHistory.length > 30) cnHistory.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('cn-hist-list');
+  list.innerHTML = cnHistory.map((h,i) =>
+    `<div class="cn-hist-item" onclick="cnUseHistory(${i})">
+      <div class="hi-expr">${h.expr}</div>
+      <div class="hi-res">= ${typeof h.res==='number' ? +h.res.toFixed(10) : h.res}</div>
+    </div>`
+  ).join('');
+}
+
+function cnUseHistory(i) {
+  cnCurrent = typeof cnHistory[i].res==='number' ? +cnHistory[i].res.toFixed(10)+'' : cnHistory[i].res;
+  cnNewNum=true; cnUpdate();
+}
+
+function cnClearHistory() { cnHistory=[]; renderHistory(); }
+
+// Keyboard support
+document.addEventListener('keydown', e => {
+  const sec = document.querySelector('.section.active');
+  if (!sec || sec.id !== 'section-normal') return;
+  if ('0123456789'.includes(e.key)) cnNum(e.key);
+  else if (e.key==='.') cnDot();
+  else if (e.key==='+') cnOp('+');
+  else if (e.key==='-') cnOp('-');
+  else if (e.key==='*') cnOp('*');
+  else if (e.key==='/') { e.preventDefault(); cnOp('/'); }
+  else if (e.key==='Enter'||e.key==='=') cnEqual();
+  else if (e.key==='Backspace') cnDel();
+  else if (e.key==='Escape') cnAC();
+});
+
+// ─────────────────────────────────────────────
+// FÍSICA
+// ─────────────────────────────────────────────
+function fCalc(type) {
+  switch(type) {
+    case 'vel': {
+      const d=r('fv-d'),t=r('fv-t');
+      if(isNaN(d)||isNaN(t)||t===0) return s('res-fv','⚠ Verifique os campos.',true);
+      s('res-fv',`v = ${d} / ${t} = ${fmt(d/t)} m/s\n   = ${fmt(d/t*3.6)} km/h`);
+      break;
+    }
+    case 'newton': {
+      const m=r('fn-m'),a=r('fn-a');
+      if(isNaN(m)||isNaN(a)) return s('res-fn','⚠ Verifique os campos.',true);
+      s('res-fn',`F = ${m} × ${a} = ${fmt(m*a)} N\n   = ${fmt(m*a/9.8)} kgf`);
+      break;
+    }
+    case 'ec': {
+      const m=r('fec-m'),v=r('fec-v');
+      if(isNaN(m)||isNaN(v)) return s('res-fec','⚠ Verifique os campos.',true);
+      s('res-fec',`Ec = (${m} × ${v}²) / 2\n   = ${fmt(0.5*m*v*v)} J`);
+      break;
+    }
+    case 'ep': {
+      const m=r('fep-m'),h=r('fep-h');
+      if(isNaN(m)||isNaN(h)) return s('res-fep','⚠ Verifique os campos.',true);
+      s('res-fep',`Ep = ${m} × 9.8 × ${h}\n   = ${fmt(m*9.8*h)} J`);
+      break;
+    }
+    case 'ohm': {
+      const rv=document.getElementById('fohm-r').value;
+      const iv=document.getElementById('fohm-i').value;
+      const vv=document.getElementById('fohm-v').value;
+      const blanks=[rv,iv,vv].filter(x=>x==='').length;
+      if(blanks!==1) return s('res-fohm','⚠ Deixe exatamente UM campo vazio para calcular.',true);
+      if(rv==='') { const i=parseFloat(iv),v=parseFloat(vv); s('res-fohm',`R = V/I = ${v}/${i} = ${fmt(v/i)} Ω`); }
+      else if(iv==='') { const rr=parseFloat(rv),v=parseFloat(vv); s('res-fohm',`I = V/R = ${v}/${rr} = ${fmt(v/rr)} A`); }
+      else { const rr=parseFloat(rv),i=parseFloat(iv); s('res-fohm',`V = R×I = ${rr}×${i} = ${fmt(rr*i)} V`); }
+      break;
+    }
+    case 'pot': {
+      const v=r('fpe-v'),i=r('fpe-i');
+      if(isNaN(v)||isNaN(i)) return s('res-fpe','⚠ Verifique os campos.',true);
+      s('res-fpe',`P = V×I = ${v}×${i} = ${fmt(v*i)} W\nEnergia em 1h = ${fmt(v*i/1000)} kWh`);
+      break;
+    }
+    case 'mruv': {
+      const v0=r('fmruv-v0'),a=r('fmruv-a'),t=r('fmruv-t');
+      if(isNaN(v0)||isNaN(a)||isNaN(t)) return s('res-fmruv','⚠ Verifique os campos.',true);
+      const vf=v0+a*t, d=v0*t+0.5*a*t*t;
+      s('res-fmruv',`vf = v₀ + at = ${v0} + ${a}×${t} = ${fmt(vf)} m/s\nd = v₀t + at²/2 = ${fmt(d)} m\nv² = v₀² + 2ad → v = ${fmt(Math.sqrt(Math.abs(v0*v0+2*a*d)))} m/s`);
+      break;
+    }
+    case 'pressao': {
+      const f=r('fps-f'),a=r('fps-a');
+      if(isNaN(f)||isNaN(a)||a===0) return s('res-fps','⚠ Verifique os campos.',true);
+      s('res-fps',`P = F/A = ${f}/${a} = ${fmt(f/a)} Pa\n   = ${fmt(f/a/101325)} atm`);
+      break;
+    }
+    case 'gas': {
+      const pv=document.getElementById('fgi-p').value;
+      const vv=document.getElementById('fgi-v').value;
+      const n=parseFloat(document.getElementById('fgi-n').value);
+      const T=parseFloat(document.getElementById('fgi-t').value);
+      const R=8.314;
+      const blanks=[pv,vv].filter(x=>x==='').length;
+      if(blanks===0) {
+        const P=parseFloat(pv),V=parseFloat(vv);
+        s('res-fgi',`PV = ${fmt(P*V,2)} | nRT = ${fmt(n*R*T,2)}\n${Math.abs(P*V-n*R*T)<1?'✓ Gases em equilíbrio':'⚠ Sistema fora de equilíbrio'}`);
+      } else if(pv==='') {
+        const V=parseFloat(vv);
+        if(isNaN(V)||isNaN(n)||isNaN(T)) return s('res-fgi','⚠ Preencha n e T.',true);
+        s('res-fgi',`P = nRT/V = ${n}×8.314×${T}/${V}\n  = ${fmt(n*R*T/V)} Pa`);
+      } else {
+        const P=parseFloat(pv);
+        if(isNaN(P)||isNaN(n)||isNaN(T)) return s('res-fgi','⚠ Preencha n e T.',true);
+        s('res-fgi',`V = nRT/P = ${n}×8.314×${T}/${P}\n  = ${fmt(n*R*T/P)} m³`);
+      }
+      break;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────
+// GEOMETRIA ANALÍTICA
+// ─────────────────────────────────────────────
+function gaCalc(type) {
+  switch(type) {
+    case 'dist': {
+      const x1=r('ga-x1'),y1=r('ga-y1'),x2=r('ga-x2'),y2=r('ga-y2');
+      if([x1,y1,x2,y2].some(isNaN)) return s('res-gadist','⚠ Preencha todos os campos.',true);
+      const d=Math.sqrt((x2-x1)**2+(y2-y1)**2);
+      s('res-gadist',`d = √((${x2}-${x1})² + (${y2}-${y1})²)\nd = √(${(x2-x1)**2} + ${(y2-y1)**2})\nd = ${fmt(d)}`);
+      break;
+    }
+    case 'mid': {
+      const x1=r('ga-mx1'),y1=r('ga-my1'),x2=r('ga-mx2'),y2=r('ga-my2');
+      if([x1,y1,x2,y2].some(isNaN)) return s('res-gamid','⚠ Preencha todos os campos.',true);
+      s('res-gamid',`M = ((${x1}+${x2})/2, (${y1}+${y2})/2)\nM = (${fmt((x1+x2)/2)}, ${fmt((y1+y2)/2)})`);
+      break;
+    }
+    case 'slope': {
+      const x1=r('ga-cx1'),y1=r('ga-cy1'),x2=r('ga-cx2'),y2=r('ga-cy2');
+      if([x1,y1,x2,y2].some(isNaN)) return s('res-gaslope','⚠ Preencha todos os campos.',true);
+      if(x2===x1) return s('res-gaslope','Reta vertical — coeficiente angular indefinido.',true);
+      const m=(y2-y1)/(x2-x1), b=y1-m*x1;
+      const ang=Math.atan(m)*180/Math.PI;
+      s('res-gaslope',`m = (${y2}-${y1})/(${x2}-${x1}) = ${fmt(m)}\nEquação: y = ${fmt(m)}x + ${fmt(b)}\nÂngulo com eixo x = ${fmt(ang)}°`);
+      break;
+    }
+    case 'triarea': {
+      const x1=r('ga-tx1'),y1=r('ga-ty1'),x2=r('ga-tx2'),y2=r('ga-ty2'),x3=r('ga-tx3'),y3=r('ga-ty3');
+      if([x1,y1,x2,y2,x3,y3].some(isNaN)) return s('res-gatri','⚠ Preencha todos os campos.',true);
+      const A=Math.abs(x1*(y2-y3)+x2*(y3-y1)+x3*(y1-y2))/2;
+      s('res-gatri',`A = |${x1}(${y2}-${y3}) + ${x2}(${y3}-${y1}) + ${x3}(${y1}-${y2})| / 2\nA = ${fmt(A)} u²`);
+      break;
+    }
+    case 'circ': {
+      const a=r('ga-ca'),b=r('ga-cb'),rr=r('ga-cr');
+      if([a,b,rr].some(isNaN)) return s('res-gacirc','⚠ Preencha todos os campos.',true);
+      const sa=a<0?`+${-a}`:a===0?'':'-'+a;
+      const sb=b<0?`+${-b}`:b===0?'':'-'+b;
+      s('res-gacirc',`(x${a>=0?'-':'+'}${Math.abs(a)})² + (y${b>=0?'-':'+'}${Math.abs(b)})² = ${rr}²\n(x${a>=0?'-':'+'}${Math.abs(a)})² + (y${b>=0?'-':'+'}${Math.abs(b)})² = ${rr*rr}\nÁrea = π×${rr}² = ${fmt(Math.PI*rr*rr)}\nCircunferência = 2π×${rr} = ${fmt(2*Math.PI*rr)}`);
+      break;
+    }
+    case 'ptreta': {
+      const a=r('ga-ra'),b=r('ga-rb'),c=r('ga-rc'),px=r('ga-px'),py=r('ga-py');
+      if([a,b,c,px,py].some(isNaN)) return s('res-gaptreta','⚠ Preencha todos os campos.',true);
+      const deno=Math.sqrt(a*a+b*b);
+      if(deno===0) return s('res-gaptreta','⚠ Coeficientes a e b não podem ser ambos zero.',true);
+      const d=Math.abs(a*px+b*py+c)/deno;
+      s('res-gaptreta',`d = |${a}×${px} + ${b}×${py} + ${c}| / √(${a}²+${b}²)\nd = ${fmt(d)}`);
+      break;
+    }
+  }
+}
+
+// ─────────────────────────────────────────────
+// BASES / BITS
+// ─────────────────────────────────────────────
+function calcBases() {
+  const val = document.getElementById('base-val').value.trim();
+  const from = parseInt(document.getElementById('base-from').value);
+  if (!val) return s('res-base','⚠ Preencha o valor.',true);
+  const dec = parseInt(val, from);
+  if (isNaN(dec)) return s('res-base','⚠ Valor inválido para a base selecionada.',true);
+  s('res-base',
+    `Decimal (10): ${dec}\n` +
+    `Binário   (2): ${dec.toString(2)}\n` +
+    `Octal     (8): ${dec.toString(8)}\n` +
+    `Hex      (16): ${dec.toString(16).toUpperCase()}`
+  );
+}
+
+function calcBitwise() {
+  const a=parseInt(r('bit-a')), b=parseInt(r('bit-b'));
+  if(isNaN(a)||isNaN(b)) return s('res-bit','⚠ Preencha os dois campos.',true);
+  s('res-bit',
+    `A   = ${a} (bin: ${a.toString(2)})\nB   = ${b} (bin: ${b.toString(2)})\n\n`+
+    `A AND B = ${a&b}  (bin: ${(a&b).toString(2)})\n`+
+    `A  OR B = ${a|b}  (bin: ${(a|b).toString(2)})\n`+
+    `A XOR B = ${a^b}  (bin: ${(a^b).toString(2)})\n`+
+    `NOT A   = ${~a}  (bin: ${(~a >>> 0).toString(2).slice(-8)})\n`+
+    `A << 1  = ${a<<1}  (bin: ${(a<<1).toString(2)})\n`+
+    `A >> 1  = ${a>>1}  (bin: ${(a>>1).toString(2)})`
+  );
+}
+
+function calcBytes() {
+  const v = parseFloat(document.getElementById('byte-v').value);
+  const u = document.getElementById('byte-u').value;
+  if(isNaN(v)) return s('res-byte','⚠ Preencha o valor.',true);
+  const toBit = {bit:1,B:8,KB:8*1024,MB:8*1024**2,GB:8*1024**3,TB:8*1024**4};
+  const bits = v * toBit[u];
+  const fmtB = n => n >= 1 ? fmt(n,4) : n.toExponential(3);
+  s('res-byte',
+    `Bits:      ${fmtB(bits)}\n`+
+    `Bytes:     ${fmtB(bits/8)}\n`+
+    `Kilobytes: ${fmtB(bits/8/1024)}\n`+
+    `Megabytes: ${fmtB(bits/8/1024**2)}\n`+
+    `Gigabytes: ${fmtB(bits/8/1024**3)}\n`+
+    `Terabytes: ${fmtB(bits/8/1024**4)}`
+  );
+}
+
+function calcAscii() {
+  const c = document.getElementById('ascii-c').value;
+  const n = document.getElementById('ascii-n').value;
+  if (c) {
+    const codes = Array.from(c).map(ch => `'${ch}' → Dec:${ch.charCodeAt(0)} Hex:${ch.charCodeAt(0).toString(16).toUpperCase()} Bin:${ch.charCodeAt(0).toString(2)}`);
+    s('res-ascii', codes.join('\n'));
+  } else if (n !== '') {
+    const code = parseInt(n);
+    if(isNaN(code)||code<0||code>65535) return s('res-ascii','⚠ Código inválido (0–65535).',true);
+    s('res-ascii', `Código ${code} → '${String.fromCharCode(code)}'\nHex: ${code.toString(16).toUpperCase()} | Bin: ${code.toString(2)}`);
+  } else {
+    s('res-ascii','⚠ Preencha o caractere ou o código.',true);
+  }
+}
+</script>
+</body>
+</html>
